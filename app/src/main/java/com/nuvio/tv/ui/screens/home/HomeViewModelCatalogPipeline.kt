@@ -307,7 +307,7 @@ internal suspend fun HomeViewModel.loadAllCatalogsPipeline(
         val strTypeSeries = appContext.getString(R.string.type_series)
         fun displayTitle(addon: Addon, catalog: CatalogDescriptor): String {
             val key = catalogKey(addonId = addon.id, type = catalog.apiType, catalogId = catalog.id)
-            val custom = panel[key]?.ad ?: titlesSnapshot[key]
+            val custom = kategoriler.kataloglar.value[key]?.ad ?: titlesSnapshot[key]
             val baseName = if (!custom.isNullOrBlank()) custom else catalog.name
             val catalogName = baseName.replaceFirstChar { it.uppercase() }
             if (!showTypeSuffix) return catalogName
