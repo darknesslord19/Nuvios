@@ -100,6 +100,19 @@ dialog input{margin-bottom:6px;text-align:center}
 dialog .satir{justify-content:stretch;margin-top:14px}dialog .satir button{flex:1;padding:12px}
 #onay-tamam{background:var(--vurgu);border-color:var(--vurgu);color:#14120c}
 dialog.kirmizi #onay-tamam{background:var(--tehlike);border-color:var(--tehlike);color:#fff}
+#yeni-ac{width:100%;padding:15px;margin-bottom:14px;border-radius:16px}
+dialog#cekmece{margin:auto auto 0;width:100%;max-width:680px;max-height:88vh;overflow-y:auto;border-radius:26px 26px 0 0;border-width:1px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));text-align:left}
+dialog#cekmece[open]{animation:cek .32s cubic-bezier(.2,.9,.3,1)}
+@keyframes cek{from{transform:translateY(100%)}}
+.tutamac{width:44px;height:5px;border-radius:9px;background:#ffffff33;margin:0 auto 14px}
+#cekmece h2{text-align:center}
+#cekmece input,#cekmece select{text-align:left;margin:10px 0 0}
+#khata{margin-top:10px;text-align:center}#khata:empty{display:none}
+#kliste>.kart{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#kliste>.kart.basili::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--vurgu);transform-origin:left;animation:dol 10s linear both}
+#kliste>.kart.suruklenen{border-color:var(--vurgu);transform:scale(1.03);box-shadow:0 14px 34px #000a,0 0 24px #c9a05255;animation:none}
+#kliste>.kart{animation-fill-mode:backwards}
+.ipucu{margin:0 4px 10px;font-size:13px}
 </style>
 </head>
 <body>
@@ -145,7 +158,9 @@ dialog.kirmizi #onay-tamam{background:var(--tehlike);border-color:var(--tehlike)
   </div>
   <div id="kategoriler" hidden>
     <label class="kart anahtar"><span>Ayarlar ikonu görünsün<br><small>Kapalıyken uygulamanın yan menüsünde gizlenir</small></span><input type="checkbox" role="switch" id="ayarlar-acik" checked></label>
-    <form id="kekle" class="kart">
+    <button type="button" id="yeni-ac" class="ana">＋ Yeni kategori ekle</button>
+    <dialog id="cekmece"><form id="kekle">
+      <div class="tutamac"></div>
       <h2 id="kbaslik">Yeni kategori (satır)</h2>
       <input id="kad" placeholder="Kategori adı" maxlength="60" required>
       <select id="ktip"><option value="raf">Film/dizi rafı (yana kayan afişler)</option><option value="klasor">Kutucuk satırı (içine öğe eklenir)</option><option value="top10">Top 10 film/dizi satırı</option></select>
@@ -156,8 +171,10 @@ dialog.kirmizi #onay-tamam{background:var(--tehlike);border-color:var(--tehlike)
         <input id="kdeger" placeholder="">
         <select id="ksirala"><option value="populer">En popüler</option><option value="yeni">En yeni</option></select>
       </div>
-      <div class="satir"><button class="ana" style="flex:1">Ekle</button><button type="button" id="kvazgec" hidden>Vazgeç</button></div>
-    </form>
+      <p id="khata" class="tehlike" role="alert"></p>
+      <div class="satir"><button class="ana" style="flex:1">Ekle</button><button type="button" id="kvazgec">Vazgeç</button></div>
+    </form></dialog>
+    <p class="soluk ipucu">Sıralamak için bir kategoriye 10 saniye basılı tut, sonra yukarı aşağı sürükle.</p>
     <div id="kliste"></div>
     <h2 style="margin:22px 4px 10px">Eklenti katalogları <button type="button" id="kat-getir" style="float:right;font-size:13px;padding:6px 12px">Yenile</button></h2>
     <div id="eklist"></div>
@@ -314,19 +331,61 @@ function katCiz(){
   $("s-kategoriler").textContent=kat.satirlar.length;
   $("ayarlar-acik").checked=!kat.ayarlarGizli;
   $("kliste").replaceChildren(...kat.satirlar.map(s=>{
-    const k=el("div","kart"); k.append(baslik(s));
+    const k=el("div","kart"); k.dataset.id=s.id; k.append(baslik(s));
     if(s.tip!=="klasor"){k.append(el("small","soluk",s.tip==="top10"?"Top 10 satırı":"Film/dizi rafı")); return k}
     const det=el("details"), ic=el("div","ic"); det.open=acik.has(s.id);
     det.ontoggle=()=>det.open?acik.add(s.id):acik.delete(s.id);
     det.append(el("summary","soluk",s.klasorler.length+" öğe")); s.klasorler.forEach(o=>ic.append(baslik(o,s.id)));
     const ekle=el("button","","+ İçine öğe ekle"); ekle.type="button"; ekle.style.marginTop="10px";
-    ekle.onclick=()=>{hedefSec(s); $("kekle").scrollIntoView({behavior:"smooth"}); $("kad").focus()};
+    ekle.onclick=()=>{hedefSec(s)};
     ic.append(ekle); det.append(ic); k.append(det); return k;
   }));
 }
+// Kategoriye basılı tutunca sürükleyerek sıralama
+const BASMA_SURESI=10000;
+let basma=null, suruklenen=null, ilkSira="", baslangic=null;
+const siraOku=()=>[...$("kliste").children].map(k=>k.dataset.id);
+function basla(e,x,y){
+  const kart=e.target.closest("#kliste>.kart");
+  if(!kart||mesgul||e.target.closest("button,summary,.ic")) return;
+  birak(false); baslangic={x,y}; kart.classList.add("basili");
+  basma={kart,zaman:setTimeout(()=>{
+    kart.classList.remove("basili"); basma=null; suruklenen=kart; ilkSira=siraOku().join();
+    kart.classList.add("suruklenen"); if(navigator.vibrate) navigator.vibrate(60);
+  },BASMA_SURESI)};
+}
+function hareket(e,x,y){
+  if(basma&&Math.hypot(x-baslangic.x,y-baslangic.y)>12) return birak(false); // kaydırma yapılıyor
+  if(!suruklenen) return;
+  if(e.cancelable) e.preventDefault();
+  if(y<90) scrollBy(0,-14); else if(y>innerHeight-90) scrollBy(0,14);
+  const sonraki=[...$("kliste").children].find(k=>k!==suruklenen&&y<k.getBoundingClientRect().top+k.offsetHeight/2);
+  if(suruklenen.nextElementSibling!==(sonraki||null)) $("kliste").insertBefore(suruklenen,sonraki||null);
+}
+function birak(kaydet=true){
+  if(basma){clearTimeout(basma.zaman); basma.kart.classList.remove("basili"); basma=null}
+  if(!suruklenen) return;
+  suruklenen.classList.remove("suruklenen"); suruklenen=null;
+  const sira=siraOku();
+  if(!kaydet||sira.join()===ilkSira) return katCiz();
+  const yer=id=>{const i=sira.indexOf(id); return i<0?sira.length:i};
+  calistir(async()=>{
+    try{await katDegistir(s=>s.sort((a,b)=>yer(a.id)-yer(b.id)),"Sıralama kaydedildi")}
+    catch(hata){katCiz(); throw hata}
+  });
+}
+const parmak=is=>e=>is(e,e.touches[0].clientX,e.touches[0].clientY);
+addEventListener("touchstart",parmak(basla),{passive:true});
+addEventListener("touchmove",parmak(hareket),{passive:false});
+addEventListener("touchend",()=>birak()); addEventListener("touchcancel",()=>birak(false));
+addEventListener("mousedown",e=>{if(e.button===0) basla(e,e.clientX,e.clientY)});
+addEventListener("mousemove",e=>hareket(e,e.clientX,e.clientY));
+addEventListener("mouseup",()=>birak());
+addEventListener("contextmenu",e=>{if(e.target.closest("#kliste>.kart")) e.preventDefault()});
 function hedefSec(s){
   hedef=s?s.id:null; $("kbaslik").textContent=s?'"'+s.ad+'" içine öğe ekle':"Yeni kategori (satır)";
-  $("ktip").hidden=!!s; $("kvazgec").hidden=!s; $("ktip").value=s?"klasor":"raf"; form();
+  $("ktip").hidden=!!s; $("ktip").value=s?"klasor":"raf"; form(); $("khata").textContent="";
+  $("cekmece").showModal();
 }
 function form(){
   const top=$("ktip").value!=="klasor", f=$("kfiltre").value;
@@ -395,7 +454,10 @@ $("ayarlar-acik").onchange=async e=>{
 };
 $("kat-getir").onclick=kataloglariBul;
 $("onay-vazgec").onclick=()=>$("onay").close("");
-$("ktip").onchange=form; $("kfiltre").onchange=form; $("kvazgec").onclick=()=>hedefSec(null);
+$("ktip").onchange=form; $("kfiltre").onchange=form; $("kvazgec").onclick=()=>$("cekmece").close();
+$("yeni-ac").onclick=()=>hedefSec(null);
+// Çekmecenin dışına dokununca kapanır
+$("cekmece").onclick=e=>{if(e.target===$("cekmece"))$("cekmece").close()};
 $("kekle").onsubmit=e=>{
   e.preventDefault();
   const ad=$("kad").value.trim(), top=$("ktip").value!=="klasor", f=$("kfiltre").value, h=hedef;
@@ -405,9 +467,10 @@ $("kekle").onsubmit=e=>{
     oge.filtre=f;
     if(f==="tur"){const [m,d]=TURLER[$("ksec").value]; oge.deger=top&&$("ktur").value==="dizi"?d:m; if(!top&&d) oge.dizideger=d}
     else oge.deger=f==="sirket"?STUDYOLAR[$("ksec").value]:$("kdeger").value.trim()||(f==="ara"?ad:"");
-    if(!oge.deger) return bildir(f==="tur"?"Bu türün dizi karşılığı yok":"Değeri yaz","hata");
+    if(!oge.deger) {$("khata").textContent=f==="tur"?"Bu türün dizi karşılığı yok":"Değeri yaz"; return}
   }
   if(!h){oge.tip=$("ktip").value; if(top){oge.tur=$("ktur").value; oge.sirala=$("ksirala").value} else oge.klasorler=[]}
+  $("cekmece").close();
   calistir(async()=>{
     await katDegistir(s=>{if(h){const r=s.find(x=>x.id===h); if(r){r.klasorler.push(oge); acik.add(h)}}else s.push(oge)},"Eklendi");
     $("kad").value=""; $("kdeger").value="";
