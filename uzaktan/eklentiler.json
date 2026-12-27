@@ -2,7 +2,5 @@
   "addons": [
     "https://repo.bigbullapp.com/nuvio/manifest.json"
   ],
-  "plugins": [
-    "https://raw.githubusercontent.com/onrcvndev/nuvio-plugin-tr/main/manifest.json"
-  ]
+  "plugins": []
 }
