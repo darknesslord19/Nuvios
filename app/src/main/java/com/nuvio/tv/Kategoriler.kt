@@ -1,5 +1,7 @@
 package com.nuvio.tv
 
+import com.nuvio.tv.domain.model.TmdbCollectionSort
+import java.util.Locale
 import android.content.Context
 import android.util.Log
 import com.nuvio.tv.core.network.NetworkResult
@@ -225,6 +227,7 @@ class Kategoriler @Inject constructor(
         oy: Int?,
         platformlar: List<Platform>
     ): TmdbCollectionSource? {
+        if (filtre == "ara") return akilliKaynak(ad, tur, deger, sirala, platformlar)
         val sinir = LocalDate.now().toString().takeIf { sirala.endsWith("date.desc") }
         val temel = TmdbCollectionFilters(releaseDateLte = sinir, voteCountGte = oy)
         val suzgec = when (filtre) {
@@ -237,7 +240,10 @@ class Kategoriler @Inject constructor(
             "tur" -> temel.copy(withGenres = deger)
             "dil" -> temel.copy(withOriginalLanguage = deger)
             "sirket" -> temel.copy(withCompanies = deger)
-            "anahtar" -> temel.copy(withKeywords = (deger.toIntOrNull() ?: anahtarKimligi(deger) ?: return null).toString())
+            "anahtar" -> temel.copy(
+                withKeywords = deger.takeIf { it.all { c -> c.isDigit() || c == '|' } }
+                    ?: (anahtarKimligi(deger) ?: return null).toString()
+            )
             else -> return null
         }
         return TmdbCollectionSource(
@@ -248,6 +254,51 @@ class Kategoriler @Inject constructor(
             filters = suzgec
         )
     }
+
+    /**
+     * Panelde yalnızca bir isim yazıldığında: tür adıysa o türün tamamı, film serisiyse serinin
+     * bütün bölümleri, değilse TMDB konu etiketi kullanılır.
+     */
+    private fun akilliKaynak(
+        ad: String,
+        tur: TmdbCollectionMediaType,
+        yazi: String,
+        sirala: String,
+        platformlar: List<Platform>
+    ): TmdbCollectionSource? {
+        val aranan = yazi.trim().lowercase(Locale("tr", "TR"))
+            .replace(Regex("\\s+(filmleri|filmler|film|dizileri|diziler|dizi|serisi)$"), "")
+        val film = tur == TmdbCollectionMediaType.MOVIE
+        TURLER[aranan]?.let { (filmTuru, diziTuru) ->
+            val kimlik = if (film) filmTuru else diziTuru ?: return null
+            return kaynak(ad, tur, "tur", kimlik, sirala, null, platformlar)
+        }
+        // Yalnızca sinema filmleri; TMDB'nin yetişkin (porno) kayıtları listeye girmez
+        if (aranan in setOf("seksi", "erotik", "+18", "18+")) {
+            val kimlikler = listOfNotNull(anahtarKimligi("erotic thriller"), anahtarKimligi("erotic movie"))
+            if (kimlikler.isEmpty()) return null
+            return kaynak(ad, tur, "anahtar", kimlikler.joinToString("|"), sirala, null, platformlar)
+        }
+        if (film) {
+            seriKimligi(aranan)?.let { kimlik ->
+                return TmdbCollectionSource(
+                    sourceType = TmdbCollectionSourceType.COLLECTION,
+                    title = ad,
+                    tmdbId = kimlik,
+                    mediaType = tur,
+                    sortBy = TmdbCollectionSort.ORIGINAL.value
+                )
+            }
+        }
+        return kaynak(ad, tur, "anahtar", aranan, sirala, null, platformlar)
+    }
+
+    private fun seriKimligi(ad: String): Int? = prefs.getInt("seri_$ad", 0).takeIf { it > 0 }
+        ?: runCatching {
+            tmdb("search/collection?language=tr-TR&query=" + URLEncoder.encode(ad, "UTF-8")).nesneler()
+                .firstOrNull()?.getInt("id")
+                ?.also { prefs.edit().putInt("seri_$ad", it).apply() }
+        }.getOrNull()
 
     private class Platform(val id: Int, val ad: String, val logo: String?, val bolge: String) {
         fun esit(deger: String) = id.toString() == deger || ad.equals(deger, ignoreCase = true)
@@ -300,6 +351,16 @@ class Kategoriler @Inject constructor(
         const val RAF = "darknes_raf"
         const val LISTE_ID = "${ON_EK}liste"
         const val TUMU = "darknes-tumu:"
+
+        // Ad: film tür kimliği, dizi tür kimliği
+        private val TURLER = mapOf(
+            "aksiyon" to ("28" to "10759"), "macera" to ("12" to "10759"), "animasyon" to ("16" to "16"),
+            "komedi" to ("35" to "35"), "suç" to ("80" to "80"), "belgesel" to ("99" to "99"),
+            "dram" to ("18" to "18"), "aile" to ("10751" to "10751"), "fantastik" to ("14" to "10765"),
+            "tarih" to ("36" to null), "korku" to ("27" to null), "gizem" to ("9648" to "9648"),
+            "romantik" to ("10749" to null), "bilim kurgu" to ("878" to "10765"), "gerilim" to ("53" to null),
+            "savaş" to ("10752" to "10768"), "western" to ("37" to "37"), "vahşi batı" to ("37" to "37")
+        )
         private const val LISTE =
             "https://raw.githubusercontent.com/darknesslord19/Nuvios/tv-arayuz/uzaktan/kategoriler.json"
     }

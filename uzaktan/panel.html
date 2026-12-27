@@ -91,10 +91,10 @@ select{font:inherit;color:var(--yazi);background:#0d1019;border:1px solid var(--
     <form id="kekle" class="kart">
       <h2 id="kbaslik">Yeni kategori (satır)</h2>
       <input id="kad" placeholder="Kategori adı" maxlength="60" required>
-      <select id="ktip"><option value="klasor">Kutucuk satırı (içine öğe eklenir)</option><option value="raf">Film/dizi rafı (yana kayan afişler)</option><option value="top10">Top 10 film/dizi satırı</option></select>
+      <select id="ktip"><option value="raf">Film/dizi rafı (yana kayan afişler)</option><option value="klasor">Kutucuk satırı (içine öğe eklenir)</option><option value="top10">Top 10 film/dizi satırı</option></select>
       <div id="kicerik">
         <select id="ktur"><option value="film">Film</option><option value="dizi">Dizi</option></select>
-        <select id="kfiltre"><option value="tur">Film türü</option><option value="anahtar">Konu (anahtar kelime)</option><option value="platform">Platform</option><option value="sirket">Stüdyo</option><option value="dil">Yapım dili</option></select>
+        <select id="kfiltre"><option value="ara">Akıllı arama (isim yaz)</option><option value="tur">Film türü</option><option value="anahtar">Konu (anahtar kelime)</option><option value="platform">Platform</option><option value="sirket">Stüdyo</option><option value="dil">Yapım dili</option></select>
         <select id="ksec"></select>
         <input id="kdeger" placeholder="">
         <select id="ksirala"><option value="populer">En popüler</option><option value="yeni">En yeni</option></select>
@@ -201,7 +201,7 @@ function katCiz(){
 }
 function hedefSec(s){
   hedef=s?s.id:null; $("kbaslik").textContent=s?'"'+s.ad+'" içine öğe ekle':"Yeni kategori (satır)";
-  $("ktip").hidden=!!s; $("kvazgec").hidden=!s; if(s)$("ktip").value="klasor"; form();
+  $("ktip").hidden=!!s; $("kvazgec").hidden=!s; $("ktip").value=s?"klasor":"raf"; form();
 }
 function form(){
   const top=$("ktip").value!=="klasor", f=$("kfiltre").value;
@@ -210,7 +210,7 @@ function form(){
   const secenek=f==="tur"?TURLER:f==="sirket"?STUDYOLAR:null;
   $("ksec").hidden=!secenek; $("kdeger").hidden=!!secenek;
   $("ksec").replaceChildren(...Object.keys(secenek||{}).map(a=>new Option(a,a)));
-  $("kdeger").placeholder=f==="platform"?"Platform adı (ör. Netflix, MUBI)":f==="dil"?"Dil kodu (ör. tr, en, ko)":"İngilizce konu (ör. time travel)";
+  $("kdeger").placeholder=f==="platform"?"Platform adı (ör. Netflix, MUBI)":f==="ara"?"Boşsa kategori adı aranır (ör. Harry Potter, Korku)":f==="dil"?"Dil kodu (ör. tr, en, ko)":"İngilizce konu (ör. time travel)";
 }
 function el(ad,sinif,metin){const e=document.createElement(ad); if(sinif)e.className=sinif; if(metin!==undefined)e.textContent=metin; return e}
 function ciz(){
@@ -257,7 +257,7 @@ $("kekle").onsubmit=e=>{
   if(h||top){
     oge.filtre=f;
     if(f==="tur"){const [m,d]=TURLER[$("ksec").value]; oge.deger=top&&$("ktur").value==="dizi"?d:m; if(!top&&d) oge.dizideger=d}
-    else oge.deger=f==="sirket"?STUDYOLAR[$("ksec").value]:$("kdeger").value.trim();
+    else oge.deger=f==="sirket"?STUDYOLAR[$("ksec").value]:$("kdeger").value.trim()||(f==="ara"?ad:"");
     if(!oge.deger) return bildir(f==="tur"?"Bu türün dizi karşılığı yok":"Değeri yaz","hata");
   }
   if(!h){oge.tip=$("ktip").value; if(top){oge.tur=$("ktur").value; oge.sirala=$("ksirala").value} else oge.klasorler=[]}
