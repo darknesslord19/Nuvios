@@ -1,5 +1,23 @@
 package com.nuvio.tv.ui.components
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -102,13 +120,23 @@ fun StartupSplashScreen(
             )
         }
 
+        val nefes = rememberInfiniteTransition(label = "nefes").animateFloat(
+            initialValue = 0.97f,
+            targetValue = 1.03f,
+            animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse),
+            label = "nefesOlcek"
+        )
+
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             BrandWordmark(
-                modifier = Modifier.height(110.dp),
+                modifier = Modifier.height(110.dp).graphicsLayer {
+                    scaleX = nefes.value
+                    scaleY = nefes.value
+                },
                 contentDescription = stringResource(R.string.cd_nuvio_logo),
                 drawableOverride = brandWordmarkRes
             )
@@ -120,11 +148,68 @@ fun StartupSplashScreen(
                 modifier = Modifier.padding(horizontal = 32.dp)
             )
             Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxl))
-            androidx.compose.material3.LinearProgressIndicator(
-                modifier = Modifier.width(320.dp).height(4.dp),
-                color = Color(0xFFC9A052),
-                trackColor = Color.White.copy(alpha = 0.12f)
-            )
+            DarkTvYukleme()
         }
     }
+}
+
+private val YUKLEME_YAZILARI = listOf(
+    "Bağlantı kuruluyor",
+    "Eklentiler hazırlanıyor",
+    "Kategoriler diziliyor",
+    "Posterler getiriliyor",
+    "Top 10 listeleri güncelleniyor",
+    "Son dokunuşlar yapılıyor"
+)
+
+/** Altın renkli, parıltılı yükleme çubuğu. Yüzde süreye göre ilerler, gerçek indirme oranı değildir. */
+@Composable
+private fun DarkTvYukleme() {
+    val altin = Color(0xFFC9A052)
+    val ilerleme = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        ilerleme.animateTo(0.7f, tween(1600, easing = LinearOutSlowInEasing))
+        ilerleme.animateTo(0.97f, tween(20_000, easing = LinearOutSlowInEasing))
+    }
+    var sira by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1_300L)
+            sira = (sira + 1) % YUKLEME_YAZILARI.size
+        }
+    }
+    val parilti by rememberInfiniteTransition(label = "parilti").animateFloat(
+        initialValue = -0.3f,
+        targetValue = 1.3f,
+        animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing)),
+        label = "pariltiKonumu"
+    )
+    Canvas(modifier = Modifier.width(320.dp).height(6.dp)) {
+        val yuvarlak = CornerRadius(size.height / 2)
+        drawRoundRect(color = Color.White.copy(alpha = 0.12f), cornerRadius = yuvarlak)
+        val dolu = size.width * ilerleme.value
+        val merkez = dolu * parilti
+        drawRoundRect(
+            brush = Brush.horizontalGradient(
+                colors = listOf(altin, Color(0xFFFFE7B0), altin),
+                startX = merkez - 60.dp.toPx(),
+                endX = merkez + 60.dp.toPx()
+            ),
+            size = Size(dolu, size.height),
+            cornerRadius = yuvarlak
+        )
+    }
+    Spacer(modifier = Modifier.height(12.dp))
+    Crossfade(targetState = sira, animationSpec = tween(350), label = "yuklemeYazisi") { i ->
+        androidx.tv.material3.Text(
+            text = "${YUKLEME_YAZILARI[i]}…",
+            color = altin,
+            fontSize = 14.sp
+        )
+    }
+    androidx.tv.material3.Text(
+        text = "%${(ilerleme.value * 100).toInt()}",
+        color = Color.White.copy(alpha = 0.45f),
+        fontSize = 12.sp
+    )
 }
