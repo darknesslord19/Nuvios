@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -111,11 +113,17 @@ fun StartupSplashScreen(
                 drawableOverride = brandWordmarkRes
             )
             Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxl))
-            LoadingIndicator(modifier = Modifier.size(NuvioTheme.spacing.xxxl))
-            Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxl))
             androidx.tv.material3.Text(
-                text = "Uygulama sizin için hazırlanıyor. Lütfen bekleyiniz...",
-                color = Color.White.copy(alpha = 0.7f)
+                text = "Uygulama sizin için eklentilerle hazırlanıyor. Lütfen bekleyiniz...",
+                color = Color.White.copy(alpha = 0.7f),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 32.dp)
+            )
+            Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxl))
+            androidx.compose.material3.LinearProgressIndicator(
+                modifier = Modifier.width(320.dp).height(4.dp),
+                color = Color(0xFFC9A052),
+                trackColor = Color.White.copy(alpha = 0.12f)
             )
         }
     }

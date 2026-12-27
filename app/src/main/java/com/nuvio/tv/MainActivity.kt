@@ -410,21 +410,10 @@ open class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         lifecycleScope.launch { kategoriler.yukle() }
         lifecycleScope.launch {
-            var dialog: android.app.AlertDialog? = null
             try {
-                remoteSources.sync {
-                    if (!isFinishing && !isDestroyed) {
-                        dialog = android.app.AlertDialog.Builder(
-                            this@MainActivity,
-                            android.R.style.Theme_DeviceDefault_Dialog_Alert
-                        )
-                            .setTitle("Dark TV")
-                            .setMessage("Uygulama sizin için eklentilerle hazırlanıyor. Lütfen bekleyiniz...")
-                            .show()
-                    }
-                }
+                remoteSources.sync { eklentiKuruluyor.value = true }
             } finally {
-                if (!isDestroyed) dialog?.dismiss()
+                eklentiKuruluyor.value = false
             }
         }
         isFirstResumeAfterCreate = true
@@ -2708,6 +2697,9 @@ private fun DrawerItemIcon(
     }
 }
 
+/** Eklentiler kurulurken açılış ekranı açık kalır. */
+private val eklentiKuruluyor = mutableStateOf(false)
+
 @Composable
 internal fun StartupSplashOverlay(
     showSplash: Boolean,
@@ -2722,7 +2714,7 @@ internal fun StartupSplashOverlay(
         kotlinx.coroutines.delay(2_000L)
         bekle = false
     }
-    val showSplash = showSplash || bekle
+    val showSplash = showSplash || bekle || eklentiKuruluyor.value
     val animatedSplashAlpha = animateFloatAsState(
         targetValue = if (showSplash) 1f else 0f,
         animationSpec = tween(if (showSplash) 0 else 400),
