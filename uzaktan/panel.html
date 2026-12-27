@@ -45,6 +45,10 @@ select{font:inherit;color:var(--yazi);background:#0d1019;border:1px solid var(--
 .bas{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.bas b{flex:1;min-width:130px}
 .bas button{padding:6px 10px;font-size:13px}
 .ic{margin:8px 0 0 6px;padding-left:10px;border-left:2px solid var(--kenar)}.ic .bas{margin-top:8px}.ic b{font-weight:500}
+.anahtar{justify-content:space-between;margin:0 0 14px;color:var(--yazi)}
+.anahtar input{appearance:none;flex:none;width:52px;height:30px;padding:0;border-radius:99px;background:#2a3044;position:relative;cursor:pointer}
+.anahtar input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s}
+.anahtar input:checked{background:var(--vurgu)}.anahtar input:checked::after{left:25px}
 </style>
 </head>
 <body>
@@ -88,6 +92,7 @@ select{font:inherit;color:var(--yazi);background:#0d1019;border:1px solid var(--
   <ul id="liste"></ul>
   </div>
   <div id="kategoriler" hidden>
+    <label class="kart anahtar"><span>Ayarlar ikonu görünsün<br><small>Kapalıyken uygulamanın yan menüsünde gizlenir</small></span><input type="checkbox" role="switch" id="ayarlar-acik" checked></label>
     <form id="kekle" class="kart">
       <h2 id="kbaslik">Yeni kategori (satır)</h2>
       <input id="kad" placeholder="Kategori adı" maxlength="60" required>
@@ -167,7 +172,7 @@ async function katOku(){
 }
 async function katDegistir(islem,mesaj){
   const {veri,sha}=await katOku();
-  islem(veri.satirlar);
+  islem(veri.satirlar,veri);
   const bayt=new TextEncoder().encode(JSON.stringify(veri,null,1)+"\n");
   let ikili=""; bayt.forEach(b=>ikili+=String.fromCharCode(b));
   await istek(KAPI,{method:"PUT",body:JSON.stringify({message:"Panel: kategoriler güncellendi",branch:DAL,sha,content:btoa(ikili)})});
@@ -188,6 +193,7 @@ function baslik(oge,satirId){
 const acik=new Set();
 function katCiz(){
   $("s-kategoriler").textContent=kat.satirlar.length;
+  $("ayarlar-acik").checked=!kat.ayarlarGizli;
   $("kliste").replaceChildren(...kat.satirlar.map(s=>{
     const k=el("div","kart"); k.append(baslik(s));
     if(s.tip!=="klasor"){k.append(el("small","soluk",s.tip==="top10"?"Top 10 satırı":"Film/dizi rafı")); return k}
@@ -248,6 +254,13 @@ $("goster").onclick=()=>{const t=$("token"), ac=t.type==="password"; t.type=ac?"
 $("cikis").onclick=()=>{depo.sil(); location.reload()};
 document.querySelectorAll("[data-sekme]").forEach(b=>b.onclick=()=>{sekme=b.dataset.sekme; $("adres").value=""; $("ara").value=""; ciz()});
 $("ara").oninput=ciz;
+$("ayarlar-acik").onchange=e=>{
+  const gizli=!e.target.checked;
+  calistir(async()=>{
+    try{await katDegistir((s,veri)=>{veri.ayarlarGizli=gizli},gizli?"Ayarlar ikonu gizlenecek":"Ayarlar ikonu gösterilecek")}
+    catch(hata){e.target.checked=gizli; throw hata}
+  });
+};
 $("ktip").onchange=form; $("kfiltre").onchange=form; $("kvazgec").onclick=()=>hedefSec(null);
 $("kekle").onsubmit=e=>{
   e.preventDefault();

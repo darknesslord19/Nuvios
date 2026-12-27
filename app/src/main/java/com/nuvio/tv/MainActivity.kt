@@ -1217,7 +1217,9 @@ open class MainActivity : ComponentActivity() {
                     val strNavLibrary = stringResource(R.string.nav_library)
                     val strNavCalendar = stringResource(R.string.nav_calendar)
                     val strNavSettings = stringResource(R.string.nav_settings)
+                    val ayarlarGizli by kategoriler.ayarlarGizli.collectAsState()
                     val drawerItems = remember(
+                        ayarlarGizli,
                         strNavHome,
                         strNavDiscover,
                         strNavSearch,
@@ -1267,13 +1269,15 @@ open class MainActivity : ComponentActivity() {
                                     )
                                 )
                             }
-                            add(
-                                DrawerItem(
-                                    route = Screen.Settings.route,
-                                    label = strNavSettings,
-                                    iconRes = R.raw.sidebar_settings
+                            if (!ayarlarGizli) {
+                                add(
+                                    DrawerItem(
+                                        route = Screen.Settings.route,
+                                        label = strNavSettings,
+                                        iconRes = R.raw.sidebar_settings
+                                    )
                                 )
-                            )
+                            }
                         }
                     }
                     val selectedDrawerRoute = drawerItems.firstOrNull { item ->

@@ -47,13 +47,21 @@ class Kategoriler @Inject constructor(
     private val _satirlar = MutableStateFlow<List<Satir>>(emptyList())
     val satirlar = _satirlar.asStateFlow()
 
+    /** Panelden açılıp kapatılır; açıkken yan menüde Ayarlar ikonu görünmez. */
+    private val _ayarlarGizli = MutableStateFlow(prefs.getBoolean("ayarlar_gizli", false))
+    val ayarlarGizli = _ayarlarGizli.asStateFlow()
+
     suspend fun yukle() = withContext(Dispatchers.IO) {
         if (BuildConfig.TMDB_API_KEY.isBlank()) return@withContext
         runCatching {
             val yeni = runCatching { indir("$LISTE?t=${System.currentTimeMillis()}").also { JSONObject(it) } }.getOrNull()
             if (yeni != null) prefs.edit().putString("liste", yeni).apply()
             val metin = yeni ?: prefs.getString("liste", null) ?: return@runCatching
-            val satirlar = JSONObject(metin).getJSONArray("satirlar").nesneler()
+            val liste = JSONObject(metin)
+            val gizli = liste.optBoolean("ayarlarGizli", false)
+            prefs.edit().putBoolean("ayarlar_gizli", gizli).apply()
+            _ayarlarGizli.value = gizli
+            val satirlar = liste.getJSONArray("satirlar").nesneler()
 
             val platformlar by lazy { platformListesi() }
             val klasorSatirlari = satirlar.filter { it.optString("tip") == "klasor" }.mapNotNull { satir ->
