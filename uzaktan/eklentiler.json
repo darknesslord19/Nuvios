@@ -2,7 +2,8 @@
   "addons": [
     "https://tvvoo.stremio-italia.eu/cfg-tr/manifest.json",
     "https://katalog.ayruki.workers.dev",
-    "https://altyazi-stremio.online/manifest.json"
+    "https://altyazi-stremio.online/manifest.json",
+    "https://falsisdev.github.io/anthology/stremio/manifest.json"
   ],
   "plugins": [
     "https://repo.bigbullapp.com/nuvio/manifest.json",
