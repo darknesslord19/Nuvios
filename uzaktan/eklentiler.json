@@ -3,7 +3,8 @@
     "https://tvvoo.stremio-italia.eu/cfg-tr/manifest.json",
     "https://katalog.ayruki.workers.dev",
     "https://altyazi-stremio.online/manifest.json",
-    "https://falsisdev.github.io/anthology/stremio/manifest.json"
+    "https://falsisdev.github.io/anthology/stremio/manifest.json",
+    "https://catalog.nuvio.tv/%7B%22language%22%3A%22tr-TR%22%2C%22region%22%3A%22TR%22%7D/manifest.json"
   ],
   "plugins": [
     "https://repo.bigbullapp.com/nuvio/manifest.json",
