@@ -405,6 +405,7 @@ open class MainActivity : ComponentActivity() {
         }
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch { remoteSources.sync() }
         isFirstResumeAfterCreate = true
         window?.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
 
@@ -1458,6 +1459,9 @@ open class MainActivity : ComponentActivity() {
     }
 
     private val touchRemote by lazy { TouchRemote(this) }
+
+    @Inject
+    lateinit var remoteSources: RemoteSources
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)

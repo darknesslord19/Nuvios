@@ -3,6 +3,7 @@ name: TV APK derle
 on:
   push:
     branches: [tv-arayuz]
+    paths-ignore: ["uzaktan/**"]
   workflow_dispatch:
 
 permissions:
