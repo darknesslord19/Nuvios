@@ -1,4 +1,6 @@
 {
-  "addons": [],
+  "addons": [
+    "https://repo.bigbullapp.com/nuvio/manifest.json"
+  ],
   "plugins": []
 }
