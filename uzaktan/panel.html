@@ -139,6 +139,8 @@ button{transition:transform .12s,filter .2s}button:active{transform:scale(.94)}
       <div class="satir"><button class="ana" style="flex:1">Ekle</button><button type="button" id="kvazgec" hidden>Vazgeç</button></div>
     </form>
     <div id="kliste"></div>
+    <h2 style="margin:22px 4px 10px">Eklenti katalogları <button type="button" id="kat-getir" style="float:right;font-size:13px;padding:6px 12px">Yenile</button></h2>
+    <div id="eklist"></div>
   </div>
   <p class="soluk" style="text-align:center;font-size:13px">Değişiklikler, TV'de uygulama kapatılıp açılınca uygulanır (birkaç dakika sürebilir).</p>
 </section>
@@ -208,7 +210,7 @@ async function katDegistir(islem,mesaj){
   const bayt=new TextEncoder().encode(JSON.stringify(veri,null,1)+"\n");
   let ikili=""; bayt.forEach(b=>ikili+=String.fromCharCode(b));
   await istek(KAPI,{method:"PUT",body:JSON.stringify({message:"Panel: kategoriler güncellendi",branch:DAL,sha,content:btoa(ikili)})});
-  kat=veri; katCiz(); bildir(mesaj,"tamam");
+  kat=veri; katCiz(); ekCiz(); bildir(mesaj,"tamam");
 }
 function tasi(dizi,id,yon){const i=dizi.findIndex(x=>x.id===id), j=i+yon; if(i<0||j<0||j>=dizi.length) return; [dizi[i],dizi[j]]=[dizi[j],dizi[i]]}
 // satirId boşsa satırın kendisi, doluysa o satırın içindeki öğe üzerinde çalışır
@@ -223,6 +225,55 @@ function baslik(oge,satirId){
   return d;
 }
 const acik=new Set();
+let bulunan=null; // eklentilerin manifestlerinden okunan kataloglar
+const anahtar=k=>k.addon+"|"+k.tur+"|"+k.id;
+async function kataloglariBul(){
+  $("eklist").replaceChildren(el("p","soluk","Eklenti katalogları okunuyor…"));
+  const hatali=[];
+  const sonuc=await Promise.all(liste.addons.map(async url=>{
+    try{
+      const m=await (await fetch(url.replace(/^stremio:/,"https:"),{signal:AbortSignal.timeout(12000)})).json();
+      return (m.catalogs||[]).filter(c=>!(c.extra||[]).some(e=>e.isRequired)&&!(c.extraRequired||[]).length)
+        .map(c=>({addon:m.id,tur:c.type,id:c.id,asil:c.name||c.id,eklenti:m.name||m.id}));
+    }catch(e){hatali.push(url); return []}
+  }));
+  bulunan=[...new Map(sonuc.flat().map(k=>[anahtar(k),k])).values()];
+  bulunan.hatali=hatali.length; ekCiz();
+}
+// Kayıtlı sıra önce, yeni gelen kataloglar sonda
+function birlesik(kayit){
+  const harita=new Map((kayit||[]).map((k,i)=>[anahtar(k),{...k,i}]));
+  return bulunan.map((k,n)=>{const a=harita.get(anahtar(k)); return {...k,ad:a&&a.ad,gizli:!!(a&&a.gizli),i:a?a.i:1e6+n}}).sort((a,b)=>a.i-b.i);
+}
+function katalogDegistir(islem,mesaj){
+  return calistir(()=>katDegistir((s,veri)=>{
+    const l=birlesik(veri.kataloglar); islem(l);
+    const yeni=l.map(k=>({addon:k.addon,tur:k.tur,id:k.id,...(k.ad?{ad:k.ad}:{}),...(k.gizli?{gizli:true}:{})}));
+    // Şu an okunamayan eklentilerin ayarları korunur
+    const gorulen=new Set(yeni.map(anahtar));
+    veri.kataloglar=[...yeni,...(veri.kataloglar||[]).filter(k=>!gorulen.has(anahtar(k)))];
+  },mesaj));
+}
+function ekCiz(){
+  if(!bulunan) return;
+  const l=birlesik(kat.kataloglar);
+  const kutular=l.map(k=>{
+    const kutu=el("div","kart"), d=el("div","bas"), ad=el("b","",k.ad||k.asil);
+    ad.append(el("small","soluk"," · "+k.eklenti+" · "+(k.tur==="movie"?"Film":k.tur==="series"?"Dizi":k.tur)+(k.gizli?" · gizli":"")));
+    if(k.gizli) kutu.style.opacity=.5;
+    d.append(ad);
+    const dugme=(yazi,is)=>{const b=el("button","",yazi); b.type="button"; b.onclick=is; d.append(b)};
+    const bu=x=>anahtar(x)===anahtar(k);
+    const tasiK=yon=>katalogDegistir(x=>{const i=x.findIndex(bu), j=i+yon; if(i>=0&&j>=0&&j<x.length) [x[i],x[j]]=[x[j],x[i]]},"Taşındı");
+    dugme("↑",()=>tasiK(-1)); dugme("↓",()=>tasiK(1));
+    dugme("Ad",()=>{const yeni=prompt("Yeni ad (boş bırakırsan eski adı döner)",k.ad||k.asil); if(yeni!==null) katalogDegistir(x=>{const o=x.find(bu); if(o)o.ad=yeni.trim()===o.asil?"":yeni.trim()},"Ad değişti")});
+    dugme(k.gizli?"Göster":"Gizle",()=>katalogDegistir(x=>{const o=x.find(bu); if(o)o.gizli=!k.gizli},k.gizli?"Gösterilecek":"Gizlenecek"));
+    kutu.append(d); return kutu;
+  });
+  if(!kutular.length) kutular.push(el("p","soluk","Eklenti listende ana sayfa kataloğu bulunamadı."));
+  if(bulunan.hatali) kutular.push(el("p","soluk",bulunan.hatali+" eklenti okunamadı. Uygulama içinden eklediklerin burada görünmez."));
+  $("eklist").replaceChildren(...kutular);
+}
 function katCiz(){
   $("s-kategoriler").textContent=kat.satirlar.length;
   $("ayarlar-acik").checked=!kat.ayarlarGizli;
@@ -255,7 +306,7 @@ function ciz(){
   for(const t of ["addons","plugins"]) $("s-"+t).textContent=liste[t].length;
   document.querySelectorAll("[data-sekme]").forEach(b=>b.setAttribute("aria-selected",b.dataset.sekme===sekme));
   $("adresler").hidden=$("ekle").hidden=sekme==="kategoriler"; $("kategoriler").hidden=sekme!=="kategoriler";
-  if(sekme==="kategoriler") return katCiz();
+  if(sekme==="kategoriler"){katCiz(); if(!bulunan) kataloglariBul(); return}
   [$("baslik").textContent,$("adres").placeholder]=BASLIK[sekme];
   const q=$("ara").value.toLowerCase();
   const satirlar=liste[sekme].filter(u=>u.toLowerCase().includes(q)).map(u=>{
@@ -293,6 +344,7 @@ $("ayarlar-acik").onchange=e=>{
     catch(hata){e.target.checked=gizli; throw hata}
   });
 };
+$("kat-getir").onclick=kataloglariBul;
 $("ktip").onchange=form; $("kfiltre").onchange=form; $("kvazgec").onclick=()=>hedefSec(null);
 $("kekle").onsubmit=e=>{
   e.preventDefault();

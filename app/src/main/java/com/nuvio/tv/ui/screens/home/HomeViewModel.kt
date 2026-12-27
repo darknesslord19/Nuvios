@@ -467,6 +467,7 @@ class HomeViewModel @Inject constructor(
             observeProgressSourceChanges()
             observeCollections()
             viewModelScope.launch { kategoriler.satirlar.collect { scheduleUpdateCatalogRows() } }
+            viewModelScope.launch { kategoriler.kataloglar.collect { scheduleUpdateCatalogRows() } }
             observeInstalledAddons()
             observeManualAddonRefresh()
 

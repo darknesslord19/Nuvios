@@ -307,7 +307,7 @@ internal suspend fun HomeViewModel.loadAllCatalogsPipeline(
         val strTypeSeries = appContext.getString(R.string.type_series)
         fun displayTitle(addon: Addon, catalog: CatalogDescriptor): String {
             val key = catalogKey(addonId = addon.id, type = catalog.apiType, catalogId = catalog.id)
-            val custom = titlesSnapshot[key]
+            val custom = panel[key]?.ad ?: titlesSnapshot[key]
             val baseName = if (!custom.isNullOrBlank()) custom else catalog.name
             val catalogName = baseName.replaceFirstChar { it.uppercase() }
             if (!showTypeSuffix) return catalogName
@@ -742,7 +742,12 @@ internal fun HomeViewModel.loadMoreCatalogItemsPipeline(catalogId: String, addon
 }
 
 internal suspend fun HomeViewModel.updateCatalogRowsPipeline() {
-    val (orderedKeys, catalogSnapshot) = snapshotCatalogState()
+    val (kayitliSira, catalogSnapshot) = snapshotCatalogState()
+    // Panelde yapılan gizleme, isim ve sıra ayarları
+    val panel = kategoriler.kataloglar.value
+    val orderedKeys = if (panel.isEmpty()) kayitliSira else {
+        kayitliSira.filterNot { panel[it]?.gizli == true }.sortedBy { panel[it]?.sira ?: Int.MAX_VALUE }
+    }
     val collectionsSnapshot = collectionsCache.associateBy { "collection_${it.id}" }
     val heroCatalogKeys = currentHeroCatalogKeys
     val currentLayout = _uiState.value.homeLayout
@@ -943,9 +948,9 @@ internal suspend fun HomeViewModel.updateCatalogRowsPipeline() {
                                 addonName = placeholder.addonName,
                                 addonBaseUrl = placeholder.addonBaseUrl,
                                 catalogId = placeholder.catalogId,
-                                catalogName = placeholder.catalogName,
+                                catalogName = panel[key]?.ad ?: placeholder.catalogName,
                                 apiType = placeholder.apiType,
-                                displayTitle = placeholder.displayTitle
+                                displayTitle = panel[key]?.ad ?: placeholder.displayTitle
                             ))
                         } else {
                             val fakeItems = (0 until 8).map { i ->
@@ -969,7 +974,7 @@ internal suspend fun HomeViewModel.updateCatalogRowsPipeline() {
                                 addonName = placeholder.addonName,
                                 addonBaseUrl = placeholder.addonBaseUrl,
                                 catalogId = placeholder.catalogId,
-                                catalogName = placeholder.catalogName,
+                                catalogName = panel[key]?.ad ?: placeholder.catalogName,
                                 type = com.nuvio.tv.domain.model.ContentType.fromString(placeholder.apiType),
                                 rawType = placeholder.apiType,
                                 items = fakeItems,

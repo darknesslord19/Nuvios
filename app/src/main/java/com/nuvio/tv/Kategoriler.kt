@@ -18,6 +18,7 @@ import com.nuvio.tv.domain.model.TmdbCollectionFilters
 import com.nuvio.tv.domain.model.TmdbCollectionMediaType
 import com.nuvio.tv.domain.model.TmdbCollectionSource
 import com.nuvio.tv.domain.model.TmdbCollectionSourceType
+import com.nuvio.tv.domain.model.catalogRowLegacyKey
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.net.HttpURLConnection
 import java.net.URL
@@ -47,6 +48,12 @@ class Kategoriler @Inject constructor(
     private val _satirlar = MutableStateFlow<List<Satir>>(emptyList())
     val satirlar = _satirlar.asStateFlow()
 
+    /** Eklentilerden gelen bir katalog için panelde yapılan ayar. */
+    data class KatalogAyari(val ad: String?, val gizli: Boolean, val sira: Int)
+
+    private val _kataloglar = MutableStateFlow<Map<String, KatalogAyari>>(emptyMap())
+    val kataloglar = _kataloglar.asStateFlow()
+
     /** Panelden açılıp kapatılır; açıkken yan menüde Ayarlar ikonu görünmez. */
     private val _ayarlarGizli = MutableStateFlow(prefs.getBoolean("ayarlar_gizli", true))
     val ayarlarGizli = _ayarlarGizli.asStateFlow()
@@ -61,6 +68,11 @@ class Kategoriler @Inject constructor(
             val gizli = liste.optBoolean("ayarlarGizli", true)
             prefs.edit().putBoolean("ayarlar_gizli", gizli).apply()
             _ayarlarGizli.value = gizli
+            _kataloglar.value = liste.optJSONArray("kataloglar")?.nesneler().orEmpty()
+                .mapIndexed { sira, k ->
+                    catalogRowLegacyKey(k.getString("addon"), k.getString("tur"), k.getString("id")) to
+                        KatalogAyari(k.optString("ad").ifBlank { null }, k.optBoolean("gizli"), sira)
+                }.toMap()
             val satirlar = liste.getJSONArray("satirlar").nesneler()
 
             val platformlar by lazy { platformListesi() }
