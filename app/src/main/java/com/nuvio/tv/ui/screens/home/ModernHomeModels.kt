@@ -81,7 +81,9 @@ sealed class ModernPayload {
         val addonBaseUrl: String,
         val trailerTitle: String,
         val trailerReleaseInfo: String?,
-        val trailerApiType: String
+        val trailerApiType: String,
+        /** Top 10 raflarında sıra numarası */
+        val sira: Int? = null
     ) : ModernPayload()
     data class CollectionFolder(
         val focusKey: String,
@@ -605,7 +607,10 @@ internal fun buildCatalogItem(
             addonBaseUrl = row.addonBaseUrl,
             trailerTitle = item.name,
             trailerReleaseInfo = item.releaseInfo,
-            trailerApiType = item.apiType
+            trailerApiType = item.apiType,
+            sira = if (row.addonId == com.nuvio.tv.Kategoriler.TOP10) {
+                row.items.indexOfFirst { it.id == item.id } + 1
+            } else null
         ),
         metaPreview = item
     )

@@ -106,12 +106,17 @@ fun StartupSplashScreen(
             verticalArrangement = Arrangement.Center
         ) {
             BrandWordmark(
-                modifier = Modifier.height(48.dp),
+                modifier = Modifier.height(110.dp),
                 contentDescription = stringResource(R.string.cd_nuvio_logo),
                 drawableOverride = brandWordmarkRes
             )
             Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxl))
             LoadingIndicator(modifier = Modifier.size(NuvioTheme.spacing.xxxl))
+            Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxl))
+            androidx.tv.material3.Text(
+                text = "Uygulama sizin için hazırlanıyor. Lütfen bekleyiniz...",
+                color = Color.White.copy(alpha = 0.7f)
+            )
         }
     }
 }

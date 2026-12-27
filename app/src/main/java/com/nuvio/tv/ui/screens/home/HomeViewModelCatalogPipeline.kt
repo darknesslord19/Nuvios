@@ -895,6 +895,20 @@ internal suspend fun HomeViewModel.updateCatalogRowsPipeline() {
                 placeholderDescriptors.associateBy { it.catalogKey }
             }
             val addedCollectionIds = mutableSetOf<String>()
+            // Panelden gelen satırlar, dosyadaki sırayla en üstte durur
+            kategoriler.satirlar.value.forEach { satir ->
+                val raf = satir.top10
+                if (raf != null) {
+                    add(HomeRow.Catalog(raf))
+                } else {
+                    val collection = collectionsSnapshot["collection_${satir.collectionId}"]
+                    if (collection != null && "collection_${collection.id}" !in disabledHomeCatalogKeys &&
+                        addedCollectionIds.add(collection.id)
+                    ) {
+                        add(HomeRow.CollectionRow(collection))
+                    }
+                }
+            }
             collectionsCache.forEach { collection ->
                 val key = "collection_${collection.id}"
             if (collection.pinToTop && key !in disabledHomeCatalogKeys && addedCollectionIds.add(collection.id)) {

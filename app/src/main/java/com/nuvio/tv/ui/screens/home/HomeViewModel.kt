@@ -84,6 +84,7 @@ class HomeViewModel @Inject constructor(
     internal val episodeShuffleStore: com.nuvio.tv.data.local.EpisodeShuffleStore,
     internal val episodeShuffle: com.nuvio.tv.domain.model.EpisodeShuffle,
     internal val collectionsDataStore: CollectionsDataStore,
+    internal val kategoriler: com.nuvio.tv.Kategoriler,
     internal val layoutPreferenceDataStore: LayoutPreferenceDataStore,
     internal val playerSettingsDataStore: PlayerSettingsDataStore,
     internal val tmdbSettingsDataStore: TmdbSettingsDataStore,
@@ -465,6 +466,7 @@ class HomeViewModel @Inject constructor(
             observeBlurUnwatchedEpisodes()
             observeProgressSourceChanges()
             observeCollections()
+            viewModelScope.launch { kategoriler.satirlar.collect { scheduleUpdateCatalogRows() } }
             observeInstalledAddons()
             observeManualAddonRefresh()
 

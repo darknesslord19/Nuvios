@@ -1506,6 +1506,22 @@ private fun ModernCarouselCard(
                 }
             }
 
+            (item.payload as? ModernPayload.Catalog)?.sira?.let { sira ->
+                Text(
+                    text = sira.toString(),
+                    fontSize = 40.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
+                    color = androidx.compose.ui.graphics.Color.White,
+                    style = androidx.compose.ui.text.TextStyle(
+                        shadow = androidx.compose.ui.graphics.Shadow(
+                            color = androidx.compose.ui.graphics.Color.Black,
+                            blurRadius = 16f
+                        )
+                    ),
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp)
+                )
+            }
+
             if (hasLandscapeLogo && hasOverlayMedia) {
                 Box(
                     modifier = Modifier

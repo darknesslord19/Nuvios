@@ -396,6 +396,9 @@ open class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Nuvio açılış animasyonu yerine Dark TV açılış ekranı gösterilir. */
+    private val MARKA_ACILISI = true
+
     @OptIn(ExperimentalFoundationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         val (animationRes, iconRes) = theme.obtainStyledAttributes(
@@ -405,7 +408,7 @@ open class MainActivity : ComponentActivity() {
         }
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
-        lifecycleScope.launch { defaultRows.install() }
+        lifecycleScope.launch { kategoriler.yukle() }
         lifecycleScope.launch {
             var dialog: android.app.AlertDialog? = null
             try {
@@ -415,7 +418,7 @@ open class MainActivity : ComponentActivity() {
                             this@MainActivity,
                             android.R.style.Theme_DeviceDefault_Dialog_Alert
                         )
-                            .setTitle("Darknes TV")
+                            .setTitle("Dark TV")
                             .setMessage("Uygulama sizin için eklentilerle hazırlanıyor. Lütfen bekleyiniz...")
                             .show()
                     }
@@ -443,7 +446,7 @@ open class MainActivity : ComponentActivity() {
             intentFlags = intent?.flags ?: 0
         )
         val launchContentId = intent?.getStringExtra("contentId")?.takeIf { isFreshLaunch }
-        if (isFreshLaunch && launchContentId == null && animationRes != 0 &&
+        if (isFreshLaunch && launchContentId == null && animationRes != 0 && !MARKA_ACILISI &&
             intent?.action != Intent.ACTION_VIEW && intent?.data == null
         ) {
             launchAnimation = LaunchAnimationState(animationRes, iconRes)
@@ -1482,7 +1485,7 @@ open class MainActivity : ComponentActivity() {
     lateinit var remoteSources: RemoteSources
 
     @Inject
-    lateinit var defaultRows: DefaultRows
+    lateinit var kategoriler: Kategoriler
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
@@ -2713,6 +2716,13 @@ internal fun StartupSplashOverlay(
     intro: LaunchAnimationState? = null,
     onSplashHidden: () -> Unit
 ) {
+    // Açılış ekranı en az iki saniye görünsün
+    var bekle by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(2_000L)
+        bekle = false
+    }
+    val showSplash = showSplash || bekle
     val animatedSplashAlpha = animateFloatAsState(
         targetValue = if (showSplash) 1f else 0f,
         animationSpec = tween(if (showSplash) 0 else 400),

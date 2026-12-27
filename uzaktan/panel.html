@@ -24,7 +24,7 @@ button:hover{filter:brightness(1.2)}button:disabled{opacity:.5;cursor:wait}
 .tehlike{color:var(--tehlike)}
 .satir{display:flex;gap:8px;margin-top:10px}.satir input{flex:1;min-width:0}
 label{display:flex;gap:8px;align-items:center;margin:12px 0;color:var(--soluk)}label input{width:auto}
-.sekmeler{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--kart);border:1px solid var(--kenar);border-radius:14px;padding:6px;margin-bottom:14px}
+.sekmeler{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;background:var(--kart);border:1px solid var(--kenar);border-radius:14px;padding:6px;margin-bottom:14px}
 .sekmeler button{border:0;background:none;color:var(--soluk)}
 .sekmeler button[aria-selected=true]{background:var(--vurgu);color:#fff}
 .sayi{display:inline-block;min-width:22px;border-radius:99px;background:#0003;font-size:12px;padding:0 6px;margin-left:6px}
@@ -40,6 +40,11 @@ dialog{margin:auto;width:min(420px,calc(100% - 32px));background:var(--kart);col
 dialog::backdrop{background:#000a}dialog p{word-break:break-all;color:var(--soluk);margin:8px 0 16px}
 dialog .satir{justify-content:flex-end}
 a{color:var(--vurgu)}
+select{font:inherit;color:var(--yazi);background:#0d1019;border:1px solid var(--kenar);border-radius:10px;padding:12px;width:100%;margin-top:10px}
+#kategoriler input{margin-top:10px}#kategoriler .kart{padding:12px}
+.bas{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.bas b{flex:1;min-width:130px}
+.bas button{padding:6px 10px;font-size:13px}
+.ic{margin:8px 0 0 6px;padding-left:10px;border-left:2px solid var(--kenar)}.ic .bas{margin-top:8px}.ic b{font-weight:500}
 </style>
 </head>
 <body>
@@ -66,7 +71,9 @@ a{color:var(--vurgu)}
   <nav class="sekmeler" role="tablist">
     <button data-sekme="addons" role="tab">Eklentiler<span class="sayi" id="s-addons">0</span></button>
     <button data-sekme="plugins" role="tab">Plugin depoları<span class="sayi" id="s-plugins">0</span></button>
+    <button data-sekme="kategoriler" role="tab">Kategoriler<span class="sayi" id="s-kategoriler">0</span></button>
   </nav>
+  <div id="adresler">
   <form id="ekle" class="kart">
     <h2 id="baslik"></h2>
     <div class="satir">
@@ -79,6 +86,22 @@ a{color:var(--vurgu)}
     <button id="yenile">Yenile</button>
   </div>
   <ul id="liste"></ul>
+  </div>
+  <div id="kategoriler" hidden>
+    <form id="kekle" class="kart">
+      <h2 id="kbaslik">Yeni kategori (satır)</h2>
+      <input id="kad" placeholder="Kategori adı" maxlength="60" required>
+      <select id="ktip"><option value="klasor">Kutucuk satırı (içine öğe eklenir)</option><option value="top10">Top 10 film/dizi satırı</option></select>
+      <div id="kicerik">
+        <select id="ktur"><option value="film">Film</option><option value="dizi">Dizi</option></select>
+        <select id="kfiltre"><option value="tur">Film türü</option><option value="anahtar">Konu (anahtar kelime)</option><option value="platform">Platform</option><option value="sirket">Stüdyo</option></select>
+        <select id="ksec"></select>
+        <input id="kdeger" placeholder="">
+      </div>
+      <div class="satir"><button class="ana" style="flex:1">Ekle</button><button type="button" id="kvazgec" hidden>Vazgeç</button></div>
+    </form>
+    <div id="kliste"></div>
+  </div>
   <p class="soluk" style="text-align:center;font-size:13px">Değişiklikler, TV'de uygulama kapatılıp açılınca uygulanır (birkaç dakika sürebilir).</p>
 </section>
 </main>
@@ -94,7 +117,11 @@ const API="https://api.github.com/repos/darknesslord19/Nuvios/contents/uzaktan/e
 const DAL="tv-arayuz", ANAHTAR="darknestv_token";
 const BASLIK={addons:["Yeni eklenti veya katalog","https://.../manifest.json"],plugins:["Yeni plugin deposu","https://.../repo.json"]};
 const $=id=>document.getElementById(id);
-let token="", sekme="addons", liste={addons:[],plugins:[]}, mesgul=false, zaman;
+let token="", sekme="addons", liste={addons:[],plugins:[]}, kat={satirlar:[]}, hedef=null, mesgul=false, zaman;
+const KAPI=API.replace("eklentiler.json","kategoriler.json");
+// Ad: [film tür kimliği, dizi tür kimliği]
+const TURLER={"Aksiyon":["28","10759"],"Macera":["12","10759"],"Animasyon":["16","16"],"Komedi":["35","35"],"Suç":["80","80"],"Belgesel":["99","99"],"Dram":["18","18"],"Aile":["10751","10751"],"Fantastik":["14","10765"],"Tarih":["36",null],"Korku":["27",null],"Gizem":["9648","9648"],"Romantik":["10749",null],"Bilim Kurgu":["878","10765"],"Gerilim":["53",null],"Savaş":["10752","10768"],"Vahşi Batı":["37","37"]};
+const STUDYOLAR={"Marvel":"420","Lucasfilm (Star Wars)":"1","Pixar":"3","Disney Animasyon":"6125","Warner Bros.":"174","Universal":"33","Paramount":"4","DreamWorks":"521"};
 
 const depo={
   oku(){try{return localStorage.getItem(ANAHTAR)}catch(e){return null}},
@@ -133,10 +160,62 @@ async function degistir(tur,islem,mesaj){
   await istek(API,{method:"PUT",body:JSON.stringify({message:"Panel: liste güncellendi",branch:DAL,sha,content:btoa(String.fromCharCode(...bayt))})});
   liste=veri; ciz(); bildir(mesaj,"tamam");
 }
+async function katOku(){
+  const d=await istek(KAPI+"?ref="+DAL);
+  return {veri:JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(d.content.replace(/\n/g,"")),c=>c.charCodeAt(0)))),sha:d.sha};
+}
+async function katDegistir(islem,mesaj){
+  const {veri,sha}=await katOku();
+  islem(veri.satirlar);
+  const bayt=new TextEncoder().encode(JSON.stringify(veri,null,1)+"\n");
+  let ikili=""; bayt.forEach(b=>ikili+=String.fromCharCode(b));
+  await istek(KAPI,{method:"PUT",body:JSON.stringify({message:"Panel: kategoriler güncellendi",branch:DAL,sha,content:btoa(ikili)})});
+  kat=veri; katCiz(); bildir(mesaj,"tamam");
+}
+function tasi(dizi,id,yon){const i=dizi.findIndex(x=>x.id===id), j=i+yon; if(i<0||j<0||j>=dizi.length) return; [dizi[i],dizi[j]]=[dizi[j],dizi[i]]}
+// satirId boşsa satırın kendisi, doluysa o satırın içindeki öğe üzerinde çalışır
+function baslik(oge,satirId){
+  const d=el("div","bas"), bul=s=>satirId?(s.find(x=>x.id===satirId)||{klasorler:[]}).klasorler:s;
+  const dugme=(ad,is,sinif)=>{const b=el("button",sinif,ad); b.type="button"; b.onclick=is; d.append(b)};
+  d.append(el("b","",oge.ad));
+  dugme("↑",()=>calistir(()=>katDegistir(s=>tasi(bul(s),oge.id,-1),"Taşındı")));
+  dugme("↓",()=>calistir(()=>katDegistir(s=>tasi(bul(s),oge.id,1),"Taşındı")));
+  dugme("Ad",()=>{const ad=(prompt("Yeni ad",oge.ad)||"").trim(); if(ad) calistir(()=>katDegistir(s=>{const o=bul(s).find(x=>x.id===oge.id); if(o)o.ad=ad},"Ad değişti"))});
+  dugme("Sil",()=>{if(confirm('"'+oge.ad+'" silinsin mi?')) calistir(()=>katDegistir(s=>{const l=bul(s), i=l.findIndex(x=>x.id===oge.id); if(i>=0)l.splice(i,1)},"Silindi"))},"tehlike");
+  return d;
+}
+const acik=new Set();
+function katCiz(){
+  $("s-kategoriler").textContent=kat.satirlar.length;
+  $("kliste").replaceChildren(...kat.satirlar.map(s=>{
+    const k=el("div","kart"); k.append(baslik(s));
+    if(s.tip!=="klasor"){k.append(el("small","soluk","Top 10 satırı")); return k}
+    const det=el("details"), ic=el("div","ic"); det.open=acik.has(s.id);
+    det.ontoggle=()=>det.open?acik.add(s.id):acik.delete(s.id);
+    det.append(el("summary","soluk",s.klasorler.length+" öğe")); s.klasorler.forEach(o=>ic.append(baslik(o,s.id)));
+    const ekle=el("button","","+ İçine öğe ekle"); ekle.type="button"; ekle.style.marginTop="10px";
+    ekle.onclick=()=>{hedefSec(s); $("kekle").scrollIntoView({behavior:"smooth"}); $("kad").focus()};
+    ic.append(ekle); det.append(ic); k.append(det); return k;
+  }));
+}
+function hedefSec(s){
+  hedef=s?s.id:null; $("kbaslik").textContent=s?'"'+s.ad+'" içine öğe ekle':"Yeni kategori (satır)";
+  $("ktip").hidden=!!s; $("kvazgec").hidden=!s; if(s)$("ktip").value="klasor"; form();
+}
+function form(){
+  const top=$("ktip").value==="top10", f=$("kfiltre").value;
+  $("kicerik").hidden=!hedef&&!top; $("ktur").hidden=!top;
+  const secenek=f==="tur"?TURLER:f==="sirket"?STUDYOLAR:null;
+  $("ksec").hidden=!secenek; $("kdeger").hidden=!!secenek;
+  $("ksec").replaceChildren(...Object.keys(secenek||{}).map(a=>new Option(a,a)));
+  $("kdeger").placeholder=f==="platform"?"Platform adı (ör. Netflix, MUBI)":"İngilizce konu (ör. time travel)";
+}
 function el(ad,sinif,metin){const e=document.createElement(ad); if(sinif)e.className=sinif; if(metin!==undefined)e.textContent=metin; return e}
 function ciz(){
   for(const t of ["addons","plugins"]) $("s-"+t).textContent=liste[t].length;
   document.querySelectorAll("[data-sekme]").forEach(b=>b.setAttribute("aria-selected",b.dataset.sekme===sekme));
+  $("adresler").hidden=$("ekle").hidden=sekme==="kategoriler"; $("kategoriler").hidden=sekme!=="kategoriler";
+  if(sekme==="kategoriler") return katCiz();
   [$("baslik").textContent,$("adres").placeholder]=BASLIK[sekme];
   const q=$("ara").value.toLowerCase();
   const satirlar=liste[sekme].filter(u=>u.toLowerCase().includes(q)).map(u=>{
@@ -157,7 +236,7 @@ function ciz(){
 }
 function baglan(){
   calistir(async()=>{
-    liste=(await oku()).veri;
+    liste=(await oku()).veri; kat=(await katOku()).veri; $("s-kategoriler").textContent=kat.satirlar.length;
     if($("hatirla").checked) depo.yaz(token); else depo.sil();
     $("token").value=""; $("giris").hidden=true; $("panel").hidden=false; $("cikis").hidden=false; ciz();
   });
@@ -167,6 +246,25 @@ $("goster").onclick=()=>{const t=$("token"), ac=t.type==="password"; t.type=ac?"
 $("cikis").onclick=()=>{depo.sil(); location.reload()};
 document.querySelectorAll("[data-sekme]").forEach(b=>b.onclick=()=>{sekme=b.dataset.sekme; $("adres").value=""; $("ara").value=""; ciz()});
 $("ara").oninput=ciz;
+$("ktip").onchange=form; $("kfiltre").onchange=form; $("kvazgec").onclick=()=>hedefSec(null);
+$("kekle").onsubmit=e=>{
+  e.preventDefault();
+  const ad=$("kad").value.trim(), top=$("ktip").value==="top10", f=$("kfiltre").value, h=hedef;
+  if(!ad) return;
+  const oge={id:"k"+Date.now().toString(36),ad};
+  if(h||top){
+    oge.filtre=f;
+    if(f==="tur"){const [m,d]=TURLER[$("ksec").value]; oge.deger=top&&$("ktur").value==="dizi"?d:m; if(!top&&d) oge.dizideger=d}
+    else oge.deger=f==="sirket"?STUDYOLAR[$("ksec").value]:$("kdeger").value.trim();
+    if(!oge.deger) return bildir(f==="tur"?"Bu türün dizi karşılığı yok":"Değeri yaz","hata");
+  }
+  if(!h){oge.tip=top?"top10":"klasor"; if(top) oge.tur=$("ktur").value; else oge.klasorler=[]}
+  calistir(async()=>{
+    await katDegistir(s=>{if(h){const r=s.find(x=>x.id===h); if(r){r.klasorler.push(oge); acik.add(h)}}else s.push(oge)},"Eklendi");
+    $("kad").value=""; $("kdeger").value="";
+  });
+};
+form();
 $("yenile").onclick=()=>calistir(async()=>{liste=(await oku()).veri; ciz(); bildir("Liste güncellendi","tamam")});
 $("ekle").onsubmit=e=>{
   e.preventDefault();
