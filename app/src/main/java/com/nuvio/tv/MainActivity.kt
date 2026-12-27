@@ -405,7 +405,24 @@ open class MainActivity : ComponentActivity() {
         }
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
-        lifecycleScope.launch { remoteSources.sync() }
+        lifecycleScope.launch {
+            var dialog: android.app.AlertDialog? = null
+            try {
+                remoteSources.sync {
+                    if (!isFinishing && !isDestroyed) {
+                        dialog = android.app.AlertDialog.Builder(
+                            this@MainActivity,
+                            android.R.style.Theme_DeviceDefault_Dialog_Alert
+                        )
+                            .setTitle("Darknes TV")
+                            .setMessage("Uygulama sizin için eklentilerle hazırlanıyor. Lütfen bekleyiniz...")
+                            .show()
+                    }
+                }
+            } finally {
+                if (!isDestroyed) dialog?.dismiss()
+            }
+        }
         isFirstResumeAfterCreate = true
         window?.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
 

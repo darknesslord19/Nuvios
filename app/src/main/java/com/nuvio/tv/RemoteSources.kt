@@ -26,7 +26,8 @@ class RemoteSources @Inject constructor(
 ) {
     private val prefs = context.getSharedPreferences("uzaktan_eklentiler", Context.MODE_PRIVATE)
 
-    suspend fun sync() = withContext(Dispatchers.IO) {
+    /** [onInstalling] yalnızca listede henüz kurulmamış bir öğe varsa çağrılır. */
+    suspend fun sync(onInstalling: suspend () -> Unit = {}) = withContext(Dispatchers.IO) {
         val json = runCatching { JSONObject(download()) }
             .onFailure { Log.w(TAG, "Liste alınamadı", it) }
             .getOrNull() ?: return@withContext
@@ -34,6 +35,11 @@ class RemoteSources @Inject constructor(
         val wantedPlugins = json.urls("plugins") ?: return@withContext
 
         val oldAddons = prefs.getStringSet("addons", emptySet()).orEmpty()
+        val installedPlugins = prefs.getStringSet("plugins", emptySet()).orEmpty()
+            .map { it.substringBeforeLast('|') }.toSet()
+        if (!oldAddons.containsAll(wantedAddons) || !installedPlugins.containsAll(wantedPlugins)) {
+            withContext(Dispatchers.Main) { onInstalling() }
+        }
         (oldAddons - wantedAddons).forEach { url -> runCatching { addons.removeAddon(url) } }
         wantedAddons.forEach { url -> runCatching { addons.addAddon(url) } }
         prefs.edit().putStringSet("addons", wantedAddons).apply()
