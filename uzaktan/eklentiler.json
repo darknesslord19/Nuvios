@@ -5,6 +5,7 @@
   "plugins": [
     "https://repo.bigbullapp.com/nuvio/manifest.json",
     "https://raw.githubusercontent.com/onrcvndev/nuvio-plugin-tr/main/manifest.json",
-    "https://burhanb3.github.io/nuvio-tr-hd/manifest.json"
+    "https://burhanb3.github.io/nuvio-tr-hd/manifest.json",
+    "https://izlelan.com/manifest.json"
   ]
 }
