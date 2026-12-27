@@ -80,6 +80,26 @@ button{transition:transform .12s,filter .2s}button:active{transform:scale(.94)}
 .ana::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,#fff6 50%,transparent 60%);transform:translateX(-100%);animation:supur 3.6s infinite}
 @keyframes supur{45%,100%{transform:translateX(100%)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#acilis{display:none}}
+.sekmeler{gap:8px;padding:8px;border-radius:22px;backdrop-filter:blur(8px)}
+.sekmeler button{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border-radius:16px;font-size:13px;transition:background .25s,color .25s,transform .12s}
+.sekmeler svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sekmeler button[aria-selected=true]{background:linear-gradient(160deg,#e6c67c,#c9a052);box-shadow:0 8px 22px #c9a05244}
+.sekmeler button[aria-selected=true] svg{animation:zipla .45s}
+.sekmeler .sayi{position:absolute;top:6px;right:8px;margin:0;background:#c9a05233;color:var(--vurgu);line-height:20px}
+.sekmeler button[aria-selected=true] .sayi{background:#14120c;color:#e6c67c}
+@keyframes zipla{40%{transform:translateY(-5px) scale(1.15)}}
+dialog{border-color:#c9a05255;border-radius:24px;padding:24px 20px;text-align:center;box-shadow:0 30px 80px #000c,0 0 40px #c9a05222}
+dialog[open]{animation:ac .25s cubic-bezier(.2,1.4,.4,1)}
+dialog::backdrop{background:#05060acc;backdrop-filter:blur(4px)}
+@keyframes ac{from{transform:scale(.85);opacity:0}}
+dialog .simge{width:58px;height:58px;margin:0 auto 12px;border-radius:18px;display:grid;place-items:center;background:#c9a05222;color:var(--vurgu)}
+dialog.kirmizi .simge{background:#ff5d6c22;color:var(--tehlike)}
+dialog .simge svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+dialog h2{font-size:18px}
+dialog input{margin-bottom:6px;text-align:center}
+dialog .satir{justify-content:stretch;margin-top:14px}dialog .satir button{flex:1;padding:12px}
+#onay-tamam{background:var(--vurgu);border-color:var(--vurgu);color:#14120c}
+dialog.kirmizi #onay-tamam{background:var(--tehlike);border-color:var(--tehlike);color:#fff}
 </style>
 </head>
 <body>
@@ -105,9 +125,9 @@ button{transition:transform .12s,filter .2s}button:active{transform:scale(.94)}
 
 <section id="panel" hidden>
   <nav class="sekmeler" role="tablist">
-    <button data-sekme="addons" role="tab">Eklentiler<span class="sayi" id="s-addons">0</span></button>
-    <button data-sekme="plugins" role="tab">Plugin depoları<span class="sayi" id="s-plugins">0</span></button>
-    <button data-sekme="kategoriler" role="tab">Kategoriler<span class="sayi" id="s-kategoriler">0</span></button>
+    <button data-sekme="addons" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a2 2 0 1 1 4 0v2h4v4h2a2 2 0 1 1 0 4h-2v5h-5v-2a2 2 0 1 0-4 0v2H5v-5h2a2 2 0 1 0 0-4H5V6h5z"/></svg><span class="yazi">Eklentiler</span><span class="sayi" id="s-addons">0</span></button>
+    <button data-sekme="plugins" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span class="yazi">Plugin</span><span class="sayi" id="s-plugins">0</span></button>
+    <button data-sekme="kategoriler" role="tab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span class="yazi">Kategoriler</span><span class="sayi" id="s-kategoriler">0</span></button>
   </nav>
   <div id="adresler">
   <form id="ekle" class="kart">
@@ -148,8 +168,12 @@ button{transition:transform .12s,filter .2s}button:active{transform:scale(.94)}
 
 <div id="bildirim" role="status" hidden></div>
 <dialog id="onay">
-  <h2>Listeden silinsin mi?</h2><p id="onay-adres"></p>
-  <form method="dialog" class="satir"><button value="hayir">Vazgeç</button><button value="evet" class="tehlike">Sil</button></form>
+  <form method="dialog">
+    <div class="simge" id="onay-simge"></div>
+    <h2 id="onay-baslik"></h2><p id="onay-metin"></p>
+    <input id="onay-girdi" maxlength="60" autocomplete="off">
+    <div class="satir"><button type="button" id="onay-vazgec">Vazgeç</button><button value="evet" id="onay-tamam"></button></div>
+  </form>
 </dialog>
 
 <script>
@@ -220,8 +244,14 @@ function baslik(oge,satirId){
   d.append(el("b","",oge.ad));
   dugme("↑",()=>calistir(()=>katDegistir(s=>tasi(bul(s),oge.id,-1),"Taşındı")));
   dugme("↓",()=>calistir(()=>katDegistir(s=>tasi(bul(s),oge.id,1),"Taşındı")));
-  dugme("Ad",()=>{const ad=(prompt("Yeni ad",oge.ad)||"").trim(); if(ad) calistir(()=>katDegistir(s=>{const o=bul(s).find(x=>x.id===oge.id); if(o)o.ad=ad},"Ad değişti"))});
-  dugme("Sil",()=>{if(confirm('"'+oge.ad+'" silinsin mi?')) calistir(()=>katDegistir(s=>{const l=bul(s), i=l.findIndex(x=>x.id===oge.id); if(i>=0)l.splice(i,1)},"Silindi"))},"tehlike");
+  dugme("Ad",async()=>{
+    const ad=await sor({baslik:"Adı değiştir",metin:oge.ad,tamam:"Kaydet",tur:"yaz",deger:oge.ad});
+    if(ad) calistir(()=>katDegistir(s=>{const o=bul(s).find(x=>x.id===oge.id); if(o)o.ad=ad},"Ad değişti"));
+  });
+  dugme("Sil",async()=>{
+    if(await sor({baslik:"Silinsin mi?",metin:'"'+oge.ad+'" kaldırılacak.',tamam:"Sil",tur:"sil"}))
+      calistir(()=>katDegistir(s=>{const l=bul(s), i=l.findIndex(x=>x.id===oge.id); if(i>=0)l.splice(i,1)},"Silindi"));
+  },"tehlike");
   return d;
 }
 const acik=new Set();
@@ -266,8 +296,14 @@ function ekCiz(){
     const bu=x=>anahtar(x)===anahtar(k);
     const tasiK=yon=>katalogDegistir(x=>{const i=x.findIndex(bu), j=i+yon; if(i>=0&&j>=0&&j<x.length) [x[i],x[j]]=[x[j],x[i]]},"Taşındı");
     dugme("↑",()=>tasiK(-1)); dugme("↓",()=>tasiK(1));
-    dugme("Ad",()=>{const yeni=prompt("Yeni ad (boş bırakırsan eski adı döner)",k.ad||k.asil); if(yeni!==null) katalogDegistir(x=>{const o=x.find(bu); if(o)o.ad=yeni.trim()===o.asil?"":yeni.trim()},"Ad değişti")});
-    dugme(k.gizli?"Göster":"Gizle",()=>katalogDegistir(x=>{const o=x.find(bu); if(o)o.gizli=!k.gizli},k.gizli?"Gösterilecek":"Gizlenecek"));
+    dugme("Ad",async()=>{
+      const yeni=await sor({baslik:"Katalog adı",metin:"Boş bırakırsan eski adı döner: "+k.asil,tamam:"Kaydet",tur:"yaz",deger:k.ad||k.asil});
+      if(yeni!==null) katalogDegistir(x=>{const o=x.find(bu); if(o)o.ad=yeni===o.asil?"":yeni},"Ad değişti");
+    });
+    dugme(k.gizli?"Göster":"Gizle",async()=>{
+      if(await sor({baslik:k.gizli?"Gösterilsin mi?":"Gizlensin mi?",metin:k.ad||k.asil,tamam:k.gizli?"Göster":"Gizle"}))
+        katalogDegistir(x=>{const o=x.find(bu); if(o)o.gizli=!k.gizli},k.gizli?"Gösterilecek":"Gizlenecek");
+    });
     kutu.append(d); return kutu;
   });
   if(!kutular.length) kutular.push(el("p","soluk","Eklenti listende ana sayfa kataloğu bulunamadı."));
@@ -301,6 +337,19 @@ function form(){
   $("ksec").replaceChildren(...Object.keys(secenek||{}).map(a=>new Option(a,a)));
   $("kdeger").placeholder=f==="platform"?"Platform adı (ör. Netflix, MUBI)":f==="ara"?"Boşsa kategori adı aranır (ör. Harry Potter, Korku)":f==="dil"?"Dil kodu (ör. tr, en, ko)":"İngilizce konu (ör. time travel)";
 }
+const SIMGE={sil:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',yaz:'<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',soru:'<path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .9-1 1.7V15M12 19h.01"/>'};
+// Temaya uygun onay penceresi. deger verilirse yazı kutusu çıkar ve yazılan döner; vazgeçilirse null.
+function sor({baslik,metin="",tamam="Onayla",tur="soru",deger}){
+  const d=$("onay"), g=$("onay-girdi");
+  $("onay-baslik").textContent=baslik; $("onay-metin").textContent=metin; $("onay-tamam").textContent=tamam;
+  $("onay-simge").innerHTML='<svg viewBox="0 0 24 24">'+SIMGE[tur]+'</svg>';
+  d.className=tur==="sil"?"kirmizi":""; g.hidden=deger===undefined; g.value=deger||""; d.returnValue="";
+  return new Promise(coz=>{
+    d.onclose=()=>coz(d.returnValue==="evet"?(deger===undefined?true:g.value.trim()):null);
+    d.showModal();
+    if(deger!==undefined) g.select();
+  });
+}
 function el(ad,sinif,metin){const e=document.createElement(ad); if(sinif)e.className=sinif; if(metin!==undefined)e.textContent=metin; return e}
 function ciz(){
   for(const t of ["addons","plugins"]) $("s-"+t).textContent=liste[t].length;
@@ -314,10 +363,9 @@ function ciz(){
     const li=el("li"), bilgi=el("div","bilgi"), kopya=el("button","","Kopyala"), sil=el("button","tehlike","Sil");
     bilgi.append(el("b","",ad),el("span","",u)); bilgi.title=u;
     kopya.onclick=()=>navigator.clipboard.writeText(u).then(()=>bildir("Adres kopyalandı","tamam"),()=>bildir("Kopyalanamadı","hata"));
-    sil.onclick=()=>{
-      const d=$("onay"), tur=sekme; $("onay-adres").textContent=u; d.returnValue="";
-      d.onclose=()=>{if(d.returnValue==="evet") calistir(()=>degistir(tur,l=>l.filter(x=>x!==u),"Silindi"))};
-      d.showModal();
+    sil.onclick=async()=>{
+      const tur=sekme;
+      if(await sor({baslik:"Listeden silinsin mi?",metin:u,tamam:"Sil",tur:"sil"})) calistir(()=>degistir(tur,l=>l.filter(x=>x!==u),"Silindi"));
     };
     li.append(el("div","harf",ad[0]),bilgi,kopya,sil); return li;
   });
@@ -337,14 +385,16 @@ $("goster").onclick=()=>{const t=$("token"), ac=t.type==="password"; t.type=ac?"
 $("cikis").onclick=()=>{depo.sil(); location.reload()};
 document.querySelectorAll("[data-sekme]").forEach(b=>b.onclick=()=>{sekme=b.dataset.sekme; $("adres").value=""; $("ara").value=""; ciz()});
 $("ara").oninput=ciz;
-$("ayarlar-acik").onchange=e=>{
+$("ayarlar-acik").onchange=async e=>{
   const gizli=!e.target.checked;
+  if(!await sor({baslik:gizli?"Ayarlar gizlensin mi?":"Ayarlar gösterilsin mi?",metin:"Uygulama yeniden açılınca uygulanır.",tamam:"Onayla"})){e.target.checked=gizli; return}
   calistir(async()=>{
     try{await katDegistir((s,veri)=>{veri.ayarlarGizli=gizli},gizli?"Ayarlar ikonu gizlenecek":"Ayarlar ikonu gösterilecek")}
     catch(hata){e.target.checked=gizli; throw hata}
   });
 };
 $("kat-getir").onclick=kataloglariBul;
+$("onay-vazgec").onclick=()=>$("onay").close("");
 $("ktip").onchange=form; $("kfiltre").onchange=form; $("kvazgec").onclick=()=>hedefSec(null);
 $("kekle").onsubmit=e=>{
   e.preventDefault();
