@@ -1,5 +1,7 @@
 {
-  "addons": [],
+  "addons": [
+    "https://tvvoo.stremio-italia.eu/cfg-tr/manifest.json"
+  ],
   "plugins": [
     "https://repo.bigbullapp.com/nuvio/manifest.json",
     "https://raw.githubusercontent.com/onrcvndev/nuvio-plugin-tr/main/manifest.json",
