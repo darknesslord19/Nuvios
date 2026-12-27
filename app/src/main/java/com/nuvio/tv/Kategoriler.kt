@@ -8,6 +8,8 @@ import com.nuvio.tv.data.local.CollectionsDataStore
 import com.nuvio.tv.domain.model.CatalogRow
 import com.nuvio.tv.domain.model.Collection
 import com.nuvio.tv.domain.model.CollectionFolder
+import com.nuvio.tv.domain.model.ContentType
+import com.nuvio.tv.domain.model.MetaPreview
 import com.nuvio.tv.domain.model.FolderViewMode
 import com.nuvio.tv.domain.model.PosterShape
 import com.nuvio.tv.domain.model.TmdbCollectionFilters
@@ -66,16 +68,24 @@ class Kategoriler @Inject constructor(
                 )
             }
             val mevcut = collections.getCurrentCollections()
-            val sonuc = klasorSatirlari + mevcut.filterNot { it.id.startsWith(ON_EK) }
+            // Raf satırlarının tam ekran listeleri; ana sayfada görünmez
+            val listeKlasorleri = satirlar.filter { it.optString("tip") != "klasor" }.mapNotNull { satir ->
+                val kaynak = runCatching { rafKaynagi(satir, platformlar) }.getOrNull() ?: return@mapNotNull null
+                CollectionFolder(id = satir.getString("id"), title = satir.getString("ad"), sources = listOf(kaynak))
+            }
+            val listeler = if (listeKlasorleri.isEmpty()) emptyList() else listOf(
+                Collection(id = LISTE_ID, title = "Listeler", showAllTab = false, folders = listeKlasorleri)
+            )
+            val sonuc = klasorSatirlari + listeler + mevcut.filterNot { it.id.startsWith(ON_EK) }
             if (sonuc != mevcut) collections.setCollections(sonuc)
 
             val sira = satirlar.map { satir ->
-                if (satir.optString("tip") == "top10") Satir() else Satir(collectionId = "$ON_EK${satir.getString("id")}")
+                if (satir.optString("tip") != "klasor") Satir() else Satir(collectionId = "$ON_EK${satir.getString("id")}")
             }.toMutableList()
             _satirlar.value = sira.filter { it.collectionId != null }
             satirlar.forEachIndexed { i, satir ->
-                if (satir.optString("tip") != "top10") return@forEachIndexed
-                val raf = runCatching { top10(satir, platformlar) }.getOrNull() ?: return@forEachIndexed
+                if (satir.optString("tip") == "klasor") return@forEachIndexed
+                val raf = runCatching { raf(satir, platformlar) }.getOrNull() ?: return@forEachIndexed
                 sira[i] = Satir(top10 = raf)
                 _satirlar.value = sira.filter { it.collectionId != null || it.top10 != null }
             }
@@ -83,22 +93,48 @@ class Kategoriler @Inject constructor(
         Unit
     }
 
-    private suspend fun top10(satir: JSONObject, platformlar: List<Platform>): CatalogRow? {
+    private fun rafKaynagi(satir: JSONObject, platformlar: List<Platform>): TmdbCollectionSource? {
         val tur = tur(satir.optString("tur"))
-        val kaynak = kaynak(satir.getString("ad"), tur, satir.getString("filtre"), satir.getString("deger"),
-            "popularity.desc", null, platformlar) ?: return null
+        val sirala = when {
+            satir.optString("sirala") != "yeni" -> "popularity.desc"
+            tur == TmdbCollectionMediaType.TV -> "first_air_date.desc"
+            else -> "primary_release_date.desc"
+        }
+        return kaynak(satir.getString("ad"), tur, satir.getString("filtre"), satir.getString("deger"),
+            sirala, null, platformlar)
+    }
+
+    private suspend fun raf(satir: JSONObject, platformlar: List<Platform>): CatalogRow? {
+        val kaynak = rafKaynagi(satir, platformlar) ?: return null
         val sonuc = resolver.resolve(kaynak).first { it !is NetworkResult.Loading }
         val raf = (sonuc as? NetworkResult.Success)?.data ?: return null
         if (raf.items.isEmpty()) return null
+        val top = satir.optString("tip") == "top10"
+        val id = satir.getString("id")
         return raf.copy(
-            addonId = TOP10,
-            catalogId = satir.getString("id"),
+            addonId = if (top) TOP10 else RAF,
+            catalogId = id,
             catalogName = satir.getString("ad"),
-            items = raf.items.take(10),
+            items = raf.items.take(if (top) 10 else 20) + tumuKarti(id, raf.items.first().type),
             hasMore = false,
             supportsSkip = false
         )
     }
+
+    /** Raf sonundaki kart; kumandayla tam ekran listeyi açar. */
+    private fun tumuKarti(id: String, tur: ContentType) = MetaPreview(
+        id = "$TUMU$id",
+        type = tur,
+        name = "Tümünü Aç  ➜",
+        poster = null,
+        posterShape = PosterShape.POSTER,
+        background = null,
+        logo = null,
+        description = null,
+        releaseInfo = null,
+        imdbRating = null,
+        genres = emptyList()
+    )
 
     private fun klasor(satirId: String, k: JSONObject, platformlar: List<Platform>): CollectionFolder? {
         val filtre = k.getString("filtre")
@@ -199,6 +235,7 @@ class Kategoriler @Inject constructor(
                 temel.copy(withWatchProviders = id.toString(), watchRegion = p?.bolge ?: "US")
             }
             "tur" -> temel.copy(withGenres = deger)
+            "dil" -> temel.copy(withOriginalLanguage = deger)
             "sirket" -> temel.copy(withCompanies = deger)
             "anahtar" -> temel.copy(withKeywords = (deger.toIntOrNull() ?: anahtarKimligi(deger) ?: return null).toString())
             else -> return null
@@ -260,6 +297,9 @@ class Kategoriler @Inject constructor(
     companion object {
         const val ON_EK = "darknes-"
         const val TOP10 = "darknes_top10"
+        const val RAF = "darknes_raf"
+        const val LISTE_ID = "${ON_EK}liste"
+        const val TUMU = "darknes-tumu:"
         private const val LISTE =
             "https://raw.githubusercontent.com/darknesslord19/Nuvios/tv-arayuz/uzaktan/kategoriler.json"
     }

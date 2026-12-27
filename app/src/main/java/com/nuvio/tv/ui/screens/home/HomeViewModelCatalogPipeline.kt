@@ -919,7 +919,8 @@ internal suspend fun HomeViewModel.updateCatalogRowsPipeline() {
             if (key in disabledHomeCatalogKeys) continue
             val collectionEntry = collectionsSnapshot[key]
             if (collectionEntry != null) {
-                if (!collectionEntry.pinToTop && addedCollectionIds.add(collectionEntry.id)) {
+                if (collectionEntry.id != com.nuvio.tv.Kategoriler.LISTE_ID &&
+                    !collectionEntry.pinToTop && addedCollectionIds.add(collectionEntry.id)) {
                     add(HomeRow.CollectionRow(collectionEntry))
                 }
             } else {

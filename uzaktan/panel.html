@@ -91,12 +91,13 @@ select{font:inherit;color:var(--yazi);background:#0d1019;border:1px solid var(--
     <form id="kekle" class="kart">
       <h2 id="kbaslik">Yeni kategori (satır)</h2>
       <input id="kad" placeholder="Kategori adı" maxlength="60" required>
-      <select id="ktip"><option value="klasor">Kutucuk satırı (içine öğe eklenir)</option><option value="top10">Top 10 film/dizi satırı</option></select>
+      <select id="ktip"><option value="klasor">Kutucuk satırı (içine öğe eklenir)</option><option value="raf">Film/dizi rafı (yana kayan afişler)</option><option value="top10">Top 10 film/dizi satırı</option></select>
       <div id="kicerik">
         <select id="ktur"><option value="film">Film</option><option value="dizi">Dizi</option></select>
-        <select id="kfiltre"><option value="tur">Film türü</option><option value="anahtar">Konu (anahtar kelime)</option><option value="platform">Platform</option><option value="sirket">Stüdyo</option></select>
+        <select id="kfiltre"><option value="tur">Film türü</option><option value="anahtar">Konu (anahtar kelime)</option><option value="platform">Platform</option><option value="sirket">Stüdyo</option><option value="dil">Yapım dili</option></select>
         <select id="ksec"></select>
         <input id="kdeger" placeholder="">
+        <select id="ksirala"><option value="populer">En popüler</option><option value="yeni">En yeni</option></select>
       </div>
       <div class="satir"><button class="ana" style="flex:1">Ekle</button><button type="button" id="kvazgec" hidden>Vazgeç</button></div>
     </form>
@@ -189,7 +190,7 @@ function katCiz(){
   $("s-kategoriler").textContent=kat.satirlar.length;
   $("kliste").replaceChildren(...kat.satirlar.map(s=>{
     const k=el("div","kart"); k.append(baslik(s));
-    if(s.tip!=="klasor"){k.append(el("small","soluk","Top 10 satırı")); return k}
+    if(s.tip!=="klasor"){k.append(el("small","soluk",s.tip==="top10"?"Top 10 satırı":"Film/dizi rafı")); return k}
     const det=el("details"), ic=el("div","ic"); det.open=acik.has(s.id);
     det.ontoggle=()=>det.open?acik.add(s.id):acik.delete(s.id);
     det.append(el("summary","soluk",s.klasorler.length+" öğe")); s.klasorler.forEach(o=>ic.append(baslik(o,s.id)));
@@ -203,12 +204,13 @@ function hedefSec(s){
   $("ktip").hidden=!!s; $("kvazgec").hidden=!s; if(s)$("ktip").value="klasor"; form();
 }
 function form(){
-  const top=$("ktip").value==="top10", f=$("kfiltre").value;
+  const top=$("ktip").value!=="klasor", f=$("kfiltre").value;
+  $("ksirala").hidden=hedef!==null||$("ktip").value!=="raf";
   $("kicerik").hidden=!hedef&&!top; $("ktur").hidden=!top;
   const secenek=f==="tur"?TURLER:f==="sirket"?STUDYOLAR:null;
   $("ksec").hidden=!secenek; $("kdeger").hidden=!!secenek;
   $("ksec").replaceChildren(...Object.keys(secenek||{}).map(a=>new Option(a,a)));
-  $("kdeger").placeholder=f==="platform"?"Platform adı (ör. Netflix, MUBI)":"İngilizce konu (ör. time travel)";
+  $("kdeger").placeholder=f==="platform"?"Platform adı (ör. Netflix, MUBI)":f==="dil"?"Dil kodu (ör. tr, en, ko)":"İngilizce konu (ör. time travel)";
 }
 function el(ad,sinif,metin){const e=document.createElement(ad); if(sinif)e.className=sinif; if(metin!==undefined)e.textContent=metin; return e}
 function ciz(){
@@ -249,7 +251,7 @@ $("ara").oninput=ciz;
 $("ktip").onchange=form; $("kfiltre").onchange=form; $("kvazgec").onclick=()=>hedefSec(null);
 $("kekle").onsubmit=e=>{
   e.preventDefault();
-  const ad=$("kad").value.trim(), top=$("ktip").value==="top10", f=$("kfiltre").value, h=hedef;
+  const ad=$("kad").value.trim(), top=$("ktip").value!=="klasor", f=$("kfiltre").value, h=hedef;
   if(!ad) return;
   const oge={id:"k"+Date.now().toString(36),ad};
   if(h||top){
@@ -258,7 +260,7 @@ $("kekle").onsubmit=e=>{
     else oge.deger=f==="sirket"?STUDYOLAR[$("ksec").value]:$("kdeger").value.trim();
     if(!oge.deger) return bildir(f==="tur"?"Bu türün dizi karşılığı yok":"Değeri yaz","hata");
   }
-  if(!h){oge.tip=top?"top10":"klasor"; if(top) oge.tur=$("ktur").value; else oge.klasorler=[]}
+  if(!h){oge.tip=$("ktip").value; if(top){oge.tur=$("ktur").value; oge.sirala=$("ksirala").value} else oge.klasorler=[]}
   calistir(async()=>{
     await katDegistir(s=>{if(h){const r=s.find(x=>x.id===h); if(r){r.klasorler.push(oge); acik.add(h)}}else s.push(oge)},"Eklendi");
     $("kad").value=""; $("kdeger").value="";

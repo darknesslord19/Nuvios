@@ -609,7 +609,8 @@ internal fun buildCatalogItem(
             trailerReleaseInfo = item.releaseInfo,
             trailerApiType = item.apiType,
             sira = if (row.addonId == com.nuvio.tv.Kategoriler.TOP10) {
-                row.items.indexOfFirst { it.id == item.id } + 1
+                (row.items.indexOfFirst { it.id == item.id } + 1)
+                    .takeUnless { item.id.startsWith(com.nuvio.tv.Kategoriler.TUMU) }
             } else null
         ),
         metaPreview = item

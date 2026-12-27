@@ -150,6 +150,87 @@
    ]
   },
   {
+   "id": "yeni-film",
+   "ad": "Yeni Çıkan Filmler",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "dil",
+   "deger": "en|tr",
+   "sirala": "yeni"
+  },
+  {
+   "id": "yeni-dizi",
+   "ad": "Yeni Çıkan Diziler",
+   "tip": "raf",
+   "tur": "dizi",
+   "filtre": "dil",
+   "deger": "en|tr",
+   "sirala": "yeni"
+  },
+  {
+   "id": "yerli-film",
+   "ad": "Yerli Filmler",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "dil",
+   "deger": "tr",
+   "sirala": "populer"
+  },
+  {
+   "id": "yerli-dizi",
+   "ad": "Yerli Diziler",
+   "tip": "raf",
+   "tur": "dizi",
+   "filtre": "dil",
+   "deger": "tr",
+   "sirala": "populer"
+  },
+  {
+   "id": "aksiyon",
+   "ad": "Aksiyon",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "tur",
+   "deger": "28",
+   "sirala": "populer"
+  },
+  {
+   "id": "komedi",
+   "ad": "Komedi",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "tur",
+   "deger": "35",
+   "sirala": "populer"
+  },
+  {
+   "id": "dram",
+   "ad": "Dram",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "tur",
+   "deger": "18",
+   "sirala": "populer"
+  },
+  {
+   "id": "korku",
+   "ad": "Korku",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "tur",
+   "deger": "27",
+   "sirala": "populer"
+  },
+  {
+   "id": "bilimkurgu",
+   "ad": "Bilim Kurgu",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "tur",
+   "deger": "878",
+   "sirala": "populer"
+  },
+  {
    "id": "top-netflix-film",
    "ad": "Netflix Top 10 Film",
    "tip": "top10",

@@ -2,6 +2,9 @@
 
 package com.nuvio.tv.ui.screens.home
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 import android.view.KeyEvent as AndroidKeyEvent
@@ -449,7 +452,12 @@ private fun ModernCatalogRowItem(
             item.metaPreview?.let { onItemFocus(it) }
             when (payload) {
                 is ModernPayload.Catalog -> {
-                    if (!payload.itemId.startsWith("__placeholder_")) {
+                    if (payload.itemId.startsWith(com.nuvio.tv.Kategoriler.TUMU)) {
+                        onNavigateToFolderDetail(
+                            com.nuvio.tv.Kategoriler.LISTE_ID,
+                            payload.itemId.removePrefix(com.nuvio.tv.Kategoriler.TUMU)
+                        )
+                    } else if (!payload.itemId.startsWith("__placeholder_")) {
                         onNavigateToDetail(
                             payload.itemId,
                             payload.itemType,
@@ -598,12 +606,40 @@ internal fun ModernRowSection(
         val rowTitleStyleWithDir = remember(rowTitle, rowTitleStyle) {
             rowTitleStyle.copy(textDirection = rowTitle.contentTextDirection())
         }
-        NuvioFastText(
-            text = rowTitle,
-            style = rowTitleStyleWithDir,
-            color = textColor,
-            modifier = textModifier
-        )
+        // Başlığın yanındaki ok dokunarak tam ekran listeyi açar. Odaklanmaz; kumandayla
+        // gezinme değişmesin diye kumandada raf sonundaki kart kullanılır.
+        val tumuHedefi: Pair<String, String>? = when {
+            row.addonId == com.nuvio.tv.Kategoriler.TOP10 || row.addonId == com.nuvio.tv.Kategoriler.RAF ->
+                row.catalogId?.let { com.nuvio.tv.Kategoriler.LISTE_ID to it }
+            else -> row.items.list
+                .mapNotNull { it.payload as? ModernPayload.CollectionFolder }
+                .firstOrNull { it.folderId == "${it.collectionId}-tumu" }
+                ?.let { it.collectionId to it.folderId }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            NuvioFastText(
+                text = rowTitle,
+                style = rowTitleStyleWithDir,
+                color = textColor,
+                modifier = textModifier.weight(1f)
+            )
+            if (tumuHedefi != null) {
+                Text(
+                    text = "›",
+                    fontSize = 28.sp,
+                    color = textColor,
+                    modifier = Modifier
+                        .padding(end = 32.dp, bottom = rowTitleBottom)
+                        .pointerInput(tumuHedefi) {
+                            detectTapGestures { onNavigateToFolderDetail(tumuHedefi.first, tumuHedefi.second) }
+                        }
+                        .padding(horizontal = 16.dp)
+                )
+            }
+        }
 
         val rowListState = rowListStates.getOrPut(row.key) {
             // Resolved when the row is built, so a refresh that already moved the card is seen.
