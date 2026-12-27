@@ -405,6 +405,7 @@ open class MainActivity : ComponentActivity() {
         }
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch { defaultRows.install() }
         lifecycleScope.launch {
             var dialog: android.app.AlertDialog? = null
             try {
@@ -1479,6 +1480,9 @@ open class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var remoteSources: RemoteSources
+
+    @Inject
+    lateinit var defaultRows: DefaultRows
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
