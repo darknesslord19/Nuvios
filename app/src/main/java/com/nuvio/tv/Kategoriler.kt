@@ -48,7 +48,7 @@ class Kategoriler @Inject constructor(
     val satirlar = _satirlar.asStateFlow()
 
     /** Panelden açılıp kapatılır; açıkken yan menüde Ayarlar ikonu görünmez. */
-    private val _ayarlarGizli = MutableStateFlow(prefs.getBoolean("ayarlar_gizli", false))
+    private val _ayarlarGizli = MutableStateFlow(prefs.getBoolean("ayarlar_gizli", true))
     val ayarlarGizli = _ayarlarGizli.asStateFlow()
 
     suspend fun yukle() = withContext(Dispatchers.IO) {
@@ -58,7 +58,7 @@ class Kategoriler @Inject constructor(
             if (yeni != null) prefs.edit().putString("liste", yeni).apply()
             val metin = yeni ?: prefs.getString("liste", null) ?: return@runCatching
             val liste = JSONObject(metin)
-            val gizli = liste.optBoolean("ayarlarGizli", false)
+            val gizli = liste.optBoolean("ayarlarGizli", true)
             prefs.edit().putBoolean("ayarlar_gizli", gizli).apply()
             _ayarlarGizli.value = gizli
             val satirlar = liste.getJSONArray("satirlar").nesneler()
