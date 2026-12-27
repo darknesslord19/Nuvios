@@ -1,67 +1,182 @@
 <!doctype html>
-<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Darknes TV paneli</title>
+<title>Darknes TV · Yönetim Paneli</title>
 <style>
-body{font:16px system-ui;background:#111;color:#eee;max-width:640px;margin:auto;padding:16px}
-input,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #444;background:#1c1c1c;color:#eee}
-input{width:100%;box-sizing:border-box;margin:6px 0}button{cursor:pointer}
-li{display:flex;gap:8px;align-items:center;margin:6px 0;word-break:break-all}li span{flex:1}ul{padding:0}
-#durum{color:#8cf;min-height:1.4em}
+:root{--bg:#0b0d12;--kart:#141824;--kenar:#252b3b;--yazi:#e8ebf4;--soluk:#8a93a8;--vurgu:#7c6cff;--tehlike:#ff5d6c;--iyi:#3ddc97}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{font:15px/1.5 system-ui,-apple-system,sans-serif;background:radial-gradient(900px 500px at 50% -10%,#1d1b45,var(--bg)) fixed;color:var(--yazi);min-height:100vh;padding:20px 16px 90px}
+main{max-width:680px;margin:auto}
+header{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--vurgu),#c65cff);display:grid;place-items:center;font-weight:800}
+h1{font-size:19px}header small,.soluk{color:var(--soluk)}header div:nth-child(2){flex:1}
+.kart{background:var(--kart);border:1px solid var(--kenar);border-radius:16px;padding:18px;margin-bottom:14px}
+h2{font-size:16px;margin-bottom:6px}
+input{width:100%;font:inherit;color:var(--yazi);background:#0d1019;border:1px solid var(--kenar);border-radius:10px;padding:12px 14px;outline:0}
+input:focus{border-color:var(--vurgu);box-shadow:0 0 0 3px #7c6cff33}
+button{font:inherit;font-weight:600;color:var(--yazi);background:#1d2232;border:1px solid var(--kenar);border-radius:10px;padding:10px 16px;cursor:pointer}
+button:hover{filter:brightness(1.2)}button:disabled{opacity:.5;cursor:wait}
+.ana{background:var(--vurgu);border-color:var(--vurgu);color:#fff}
+.tehlike{color:var(--tehlike)}
+.satir{display:flex;gap:8px;margin-top:10px}.satir input{flex:1;min-width:0}
+label{display:flex;gap:8px;align-items:center;margin:12px 0;color:var(--soluk)}label input{width:auto}
+.sekmeler{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--kart);border:1px solid var(--kenar);border-radius:14px;padding:6px;margin-bottom:14px}
+.sekmeler button{border:0;background:none;color:var(--soluk)}
+.sekmeler button[aria-selected=true]{background:var(--vurgu);color:#fff}
+.sayi{display:inline-block;min-width:22px;border-radius:99px;background:#0003;font-size:12px;padding:0 6px;margin-left:6px}
+ul{list-style:none;padding:0}
+li{display:flex;gap:12px;align-items:center;background:var(--kart);border:1px solid var(--kenar);border-radius:14px;padding:12px;margin-bottom:8px}
+.harf{flex:none;width:40px;height:40px;border-radius:10px;background:#232942;display:grid;place-items:center;font-weight:700;text-transform:uppercase}
+.bilgi{flex:1;min-width:0}.bilgi b,.bilgi span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bilgi span{font-size:12px;color:var(--soluk)}
+li button{padding:8px 11px;font-size:13px}
+.bos{text-align:center;padding:34px 16px;border-style:dashed;color:var(--soluk)}
+#bildirim{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:#1d2232;border:1px solid var(--kenar);border-left:4px solid var(--vurgu);border-radius:10px;padding:12px 16px;box-shadow:0 10px 30px #0008}
+#bildirim.hata{border-left-color:var(--tehlike)}#bildirim.tamam{border-left-color:var(--iyi)}
+dialog{margin:auto;width:min(420px,calc(100% - 32px));background:var(--kart);color:var(--yazi);border:1px solid var(--kenar);border-radius:16px;padding:20px}
+dialog::backdrop{background:#000a}dialog p{word-break:break-all;color:var(--soluk);margin:8px 0 16px}
+dialog .satir{justify-content:flex-end}
+a{color:var(--vurgu)}
 </style>
-<h2>Darknes TV paneli</h2>
-<input id="token" type="password" placeholder="GitHub token" autocomplete="off">
-<button id="yukle">Listeyi getir</button>
-<p id="durum"></p>
-<div id="icerik" hidden>
-<h3>Eklenti ve katalog (manifest adresi)</h3><ul id="addons"></ul>
-<input id="addons-yeni" placeholder="https://.../manifest.json"><button data-ekle="addons">Ekle</button>
-<h3>Plugin depoları</h3><ul id="plugins"></ul>
-<input id="plugins-yeni" placeholder="https://.../repo.json"><button data-ekle="plugins">Ekle</button>
-</div>
+</head>
+<body>
+<main>
+<header>
+  <div class="logo">DT</div>
+  <div><h1>Darknes TV</h1><small>Uzaktan yönetim paneli</small></div>
+  <button id="cikis" hidden>Çıkış</button>
+</header>
+
+<form id="giris" class="kart">
+  <h2>Giriş</h2>
+  <p class="soluk">Yalnızca <b>Nuvios</b> deposuna "Contents: Read and write" izni olan bir GitHub token kullan.
+  <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Token oluştur</a></p>
+  <div class="satir">
+    <input id="token" type="password" placeholder="github_pat_..." autocomplete="off" required>
+    <button type="button" id="goster">Göster</button>
+  </div>
+  <label><input type="checkbox" id="hatirla"> Bu cihazda hatırla (sadece kendi cihazında)</label>
+  <button class="ana" style="width:100%">Bağlan</button>
+</form>
+
+<section id="panel" hidden>
+  <nav class="sekmeler" role="tablist">
+    <button data-sekme="addons" role="tab">Eklentiler<span class="sayi" id="s-addons">0</span></button>
+    <button data-sekme="plugins" role="tab">Plugin depoları<span class="sayi" id="s-plugins">0</span></button>
+  </nav>
+  <form id="ekle" class="kart">
+    <h2 id="baslik"></h2>
+    <div class="satir">
+      <input id="adres" type="url" required>
+      <button class="ana">Ekle</button>
+    </div>
+  </form>
+  <div class="satir" style="margin:0 0 12px">
+    <input id="ara" type="search" placeholder="Listede ara">
+    <button id="yenile">Yenile</button>
+  </div>
+  <ul id="liste"></ul>
+  <p class="soluk" style="text-align:center;font-size:13px">Değişiklikler, TV'de uygulama kapatılıp açılınca uygulanır (birkaç dakika sürebilir).</p>
+</section>
+</main>
+
+<div id="bildirim" role="status" hidden></div>
+<dialog id="onay">
+  <h2>Listeden silinsin mi?</h2><p id="onay-adres"></p>
+  <form method="dialog" class="satir"><button value="hayir">Vazgeç</button><button value="evet" class="tehlike">Sil</button></form>
+</dialog>
+
 <script>
 const API="https://api.github.com/repos/darknesslord19/Nuvios/contents/uzaktan/eklentiler.json";
-const DAL="tv-arayuz";
+const DAL="tv-arayuz", ANAHTAR="darknestv_token";
+const BASLIK={addons:["Yeni eklenti veya katalog","https://.../manifest.json"],plugins:["Yeni plugin deposu","https://.../repo.json"]};
 const $=id=>document.getElementById(id);
-let liste={addons:[],plugins:[]}, sha=null, mesgul=false;
-const durum=t=>$("durum").textContent=t;
+let token="", sekme="addons", liste={addons:[],plugins:[]}, mesgul=false, zaman;
+
+const depo={
+  oku(){try{return localStorage.getItem(ANAHTAR)}catch(e){return null}},
+  yaz(v){try{localStorage.setItem(ANAHTAR,v)}catch(e){}},
+  sil(){try{localStorage.removeItem(ANAHTAR)}catch(e){}}
+};
+function bildir(metin,tur=""){
+  const b=$("bildirim"); b.textContent=metin; b.className=tur; b.hidden=false;
+  clearTimeout(zaman); zaman=setTimeout(()=>b.hidden=true,4500);
+}
 async function istek(url,ayar={}){
-  const c=await fetch(url,{...ayar,cache:"no-store",headers:{Authorization:"Bearer "+$("token").value.trim(),Accept:"application/vnd.github+json"}});
-  if(!c.ok) throw new Error(c.status===401?"Token geçersiz":c.status===403||c.status===404?"Token'ın bu depoya yazma izni yok":"GitHub hatası "+c.status);
+  let c;
+  try{c=await fetch(url,{...ayar,cache:"no-store",headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json"}})}
+  catch(e){throw new Error("Bağlantı kurulamadı. İnterneti kontrol et.")}
+  if(!c.ok) throw new Error(c.status===401?"Token geçersiz veya süresi dolmuş":c.status===403||c.status===404?"Token'ın bu depoya izni yok":c.status===409?"Liste başka yerden değişti, tekrar dene":"GitHub hatası "+c.status);
   return c.json();
 }
-async function getir(){
+async function oku(){
   const d=await istek(API+"?ref="+DAL);
   const metin=new TextDecoder().decode(Uint8Array.from(atob(d.content.replace(/\n/g,"")),c=>c.charCodeAt(0)));
-  const j=JSON.parse(metin); liste={addons:j.addons||[],plugins:j.plugins||[]}; sha=d.sha; ciz();
+  const j=JSON.parse(metin);
+  return {veri:{addons:j.addons||[],plugins:j.plugins||[]},sha:d.sha};
 }
-function ciz(){
-  for(const tur of ["addons","plugins"]){
-    $(tur).replaceChildren(...liste[tur].map((u,i)=>{
-      const li=document.createElement("li"), s=document.createElement("span"), b=document.createElement("button");
-      s.textContent=u; b.textContent="Sil";
-      b.onclick=()=>{ if(confirm("Silinsin mi?\n"+u)) kaydet(tur,liste[tur].filter((_,n)=>n!==i)); };
-      li.append(s,b); return li;
-    }));
-  }
-  $("icerik").hidden=false;
-}
-async function kaydet(tur,yeni){
-  if(mesgul) return; mesgul=true; durum("Kaydediliyor...");
-  try{
-    const sonraki={...liste,[tur]:yeni};
-    const bayt=new TextEncoder().encode(JSON.stringify(sonraki,null,2)+"\n");
-    const d=await istek(API,{method:"PUT",body:JSON.stringify({message:"Panel: liste güncellendi",branch:DAL,sha,content:btoa(String.fromCharCode(...bayt))})});
-    liste=sonraki; sha=d.content.sha; ciz(); durum("Kaydedildi. Uygulamayı kapatıp aç.");
-  }catch(e){ durum(e.message+" (listeyi yeniden getir)"); }
+async function calistir(is){
+  if(mesgul) return; mesgul=true;
+  document.querySelectorAll("button").forEach(b=>{if(!b.closest("dialog"))b.disabled=true});
+  try{await is()}catch(e){bildir(e.message,"hata")}
   mesgul=false;
+  document.querySelectorAll("button").forEach(b=>b.disabled=false);
 }
-$("yukle").onclick=async()=>{ durum("Getiriliyor..."); try{ await getir(); durum(""); }catch(e){ durum(e.message); } };
-document.querySelectorAll("[data-ekle]").forEach(b=>b.onclick=()=>{
-  const tur=b.dataset.ekle, kutu=$(tur+"-yeni"), u=kutu.value.trim();
-  if(!u) return;
-  if(liste[tur].includes(u)) return durum("Zaten listede");
-  kutu.value=""; kaydet(tur,[...liste[tur],u]);
-});
+// Her kayıttan önce güncel listeyi okur; başka cihazdaki değişiklik ezilmez.
+async function degistir(tur,islem,mesaj){
+  const {veri,sha}=await oku();
+  veri[tur]=islem(veri[tur]);
+  const bayt=new TextEncoder().encode(JSON.stringify(veri,null,2)+"\n");
+  await istek(API,{method:"PUT",body:JSON.stringify({message:"Panel: liste güncellendi",branch:DAL,sha,content:btoa(String.fromCharCode(...bayt))})});
+  liste=veri; ciz(); bildir(mesaj,"tamam");
+}
+function el(ad,sinif,metin){const e=document.createElement(ad); if(sinif)e.className=sinif; if(metin!==undefined)e.textContent=metin; return e}
+function ciz(){
+  for(const t of ["addons","plugins"]) $("s-"+t).textContent=liste[t].length;
+  document.querySelectorAll("[data-sekme]").forEach(b=>b.setAttribute("aria-selected",b.dataset.sekme===sekme));
+  [$("baslik").textContent,$("adres").placeholder]=BASLIK[sekme];
+  const q=$("ara").value.toLowerCase();
+  const satirlar=liste[sekme].filter(u=>u.toLowerCase().includes(q)).map(u=>{
+    let ad=u; try{const a=new URL(u); ad=a.hostname==="raw.githubusercontent.com"?a.pathname.split("/").slice(1,3).join("/"):a.hostname.replace(/^www\./,"")}catch(e){}
+    const li=el("li"), bilgi=el("div","bilgi"), kopya=el("button","","Kopyala"), sil=el("button","tehlike","Sil");
+    bilgi.append(el("b","",ad),el("span","",u)); bilgi.title=u;
+    kopya.onclick=()=>navigator.clipboard.writeText(u).then(()=>bildir("Adres kopyalandı","tamam"),()=>bildir("Kopyalanamadı","hata"));
+    sil.onclick=()=>{
+      const d=$("onay"), tur=sekme; $("onay-adres").textContent=u; d.returnValue="";
+      d.onclose=()=>{if(d.returnValue==="evet") calistir(()=>degistir(tur,l=>l.filter(x=>x!==u),"Silindi"))};
+      d.showModal();
+    };
+    li.append(el("div","harf",ad[0]),bilgi,kopya,sil); return li;
+  });
+  if(!satirlar.length) satirlar.push(el("li","bos",q?"Aramayla eşleşen yok":"Liste boş. Yukarıdan bir adres ekle."));
+  if(satirlar[0].className==="bos") satirlar[0].style.justifyContent="center";
+  $("liste").replaceChildren(...satirlar);
+}
+function baglan(){
+  calistir(async()=>{
+    liste=(await oku()).veri;
+    if($("hatirla").checked) depo.yaz(token); else depo.sil();
+    $("token").value=""; $("giris").hidden=true; $("panel").hidden=false; $("cikis").hidden=false; ciz();
+  });
+}
+$("giris").onsubmit=e=>{e.preventDefault(); token=$("token").value.trim(); baglan()};
+$("goster").onclick=()=>{const t=$("token"), ac=t.type==="password"; t.type=ac?"text":"password"; $("goster").textContent=ac?"Gizle":"Göster"};
+$("cikis").onclick=()=>{depo.sil(); location.reload()};
+document.querySelectorAll("[data-sekme]").forEach(b=>b.onclick=()=>{sekme=b.dataset.sekme; $("adres").value=""; $("ara").value=""; ciz()});
+$("ara").oninput=ciz;
+$("yenile").onclick=()=>calistir(async()=>{liste=(await oku()).veri; ciz(); bildir("Liste güncellendi","tamam")});
+$("ekle").onsubmit=e=>{
+  e.preventDefault();
+  const u=$("adres").value.trim(), tur=sekme;
+  if(!/^https?:\/\//i.test(u)) return bildir("Adres http:// veya https:// ile başlamalı","hata");
+  if(liste[tur].includes(u)) return bildir("Bu adres zaten listede","hata");
+  calistir(async()=>{await degistir(tur,l=>l.includes(u)?l:[...l,u],"Eklendi"); $("adres").value=""});
+};
+const kayitli=depo.oku();
+if(kayitli){token=kayitli; $("hatirla").checked=true; baglan()}
 </script>
+</body>
 </html>
