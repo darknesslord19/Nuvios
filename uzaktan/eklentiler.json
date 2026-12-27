@@ -9,7 +9,8 @@
     "https://raw.githubusercontent.com/Wiojelt/Nuvio-Addons/live/wiospor/manifest.json",
     "https://izlemeli.github.io/nuvio/tr/manifest.json",
     "https://torrentio.strem.fun/manifest.json",
-    "https://sine-wix.vercel.app/manifest.json"
+    "https://sine-wix.vercel.app/manifest.json",
+    "https://61ab9c85a149-skcz-torrents.baby-beamup.club/manifest.json"
   ],
   "plugins": [
     "https://repo.bigbullapp.com/nuvio/manifest.json",
