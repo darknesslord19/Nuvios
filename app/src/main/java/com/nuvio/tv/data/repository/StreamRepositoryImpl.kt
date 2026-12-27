@@ -107,7 +107,34 @@ class StreamRepositoryImpl @Inject constructor(
         val usenetSources: UsenetSourceConfiguration
     )
 
+    // Torrent sonuçları hiçbir yerde gösterilmez
     override fun getStreamsFromAllAddons(
+        type: String,
+        videoId: String,
+        season: Int?,
+        episode: Int?,
+        forceRefresh: Boolean,
+        priorityBingeGroup: String?,
+        preferredPluginOnly: Boolean,
+        continuePluginOnly: Boolean,
+        contentId: String?
+    ): Flow<NetworkResult<List<AddonStreams>>> = allStreams(
+        type, videoId, season, episode, forceRefresh, priorityBingeGroup,
+        preferredPluginOnly, continuePluginOnly, contentId
+    ).map { result ->
+        if (result is NetworkResult.Success) {
+            NetworkResult.Success(
+                result.data.mapNotNull { group ->
+                    val streams = group.streams.filterNot { it.isTorrent() }
+                    if (streams.isEmpty()) null else group.copy(streams = streams)
+                }
+            )
+        } else {
+            result
+        }
+    }
+
+    private fun allStreams(
         type: String,
         videoId: String,
         season: Int?,
@@ -763,6 +790,19 @@ class StreamRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getStreamsFromAddon(
+        addon: Addon,
+        type: String,
+        videoId: String
+    ): NetworkResult<List<Stream>> {
+        val result = addonStreams(addon, type, videoId)
+        return if (result is NetworkResult.Success) {
+            NetworkResult.Success(result.data.filterNot { it.isTorrent() })
+        } else {
+            result
+        }
+    }
+
+    private suspend fun addonStreams(
         addon: Addon,
         type: String,
         videoId: String
