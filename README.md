@@ -1,32 +1,32 @@
-# Nuvios
+<div align="center">
 
-Android ve Android TV için, [CloudStream](https://github.com/recloudstream/cloudstream) tabanlı bir medya oynatıcı.
-CloudStream (CS3) eklenti depolarını ve Nuvio JS eklenti depolarını (manifest.json) destekler.
-İçerik barındırmaz; depoları uygulama içinden sen eklersin.
+  <img src="assets/brand/app_logo_wordmark.png" alt="Nuvio" width="300" />
 
-## Depo ekleme
-**Ayarlar › Eklentiler › Depo ekle** ekranına adresi yapıştır. Uygulama türünü kendisi algılar:
-- CloudStream deposu (`repo.json`) → eklentiler her zamanki gibi listelenir.
-- Nuvio deposu (`manifest.json`) → eklentiler indirilir, ana sayfadaki kaynak seçicide **Nuvio Eklentileri** belirir.
-  Katalog TMDB'den gelir; bir film/bölüm açtığında tüm Nuvio eklentileri çalıştırılıp bağlantılar listelenir.
+  <p>
+    A free, open-source media app for your phone, your desktop, and the TV you already own.
+    <br />
+    Bring your own sources. Nuvio turns them into a library with artwork, ratings, subtitles, and your place saved on every screen.
+  </p>
 
-## Farkları
-- Koyu tema ve turkuaz vurgu rengi
-- Uygulama adı **Nuvios**, paket adı `com.darknesslord19.nuvios.debug` (orijinal CloudStream ile yan yana kurulabilir)
+  [Website](https://nuvio.tv) · [GitHub releases](https://github.com/NuvioMedia/NuvioTV/releases/latest) · [Support Nuvio](https://nuvio.tv/support)
 
-## APK nasıl alınır
-Her `main` güncellemesinde GitHub Actions APK'yı derler.
-**Releases** sayfasındaki en son `Nuvios-*.apk` dosyasını indirip kurman yeterli.
-Elle derlemek için: **Actions › APK derle › Run workflow**.
+</div>
 
-## Nasıl çalışır
-Depo, CloudStream'in kaynak kodunu değil, sadece `patches/nuvios.patch` yamasını tutar.
-Derleme sırasında CloudStream'in sabitlenmiş sürümü indirilir, yama uygulanır ve APK üretilir.
+## Get Nuvio TV
 
-## Nuvio motoru
-Nuvio eklentileri, [NuvioTV](https://github.com/tapframe/NuvioTV) (GPL-3.0) projesinden uyarlanan QuickJS tabanlı çalıştırıcıyla
-çalışır (`app/src/main/java/com/lagradost/cloudstream3/nuvio/`). QuickJS kütüphanesi CloudStream içindeki zipline ile çakışmaması
-için `libquickjz.so` olarak yeniden adlandırılmıştır.
+- [Android TV on Google Play](https://play.google.com/store/apps/details?id=com.nuvio.app)
+- [Android TV APK](https://github.com/NuvioMedia/NuvioTV/releases/latest)
 
-## Lisans
-CloudStream GPL-3.0 lisanslıdır; bu çalışma da GPL-3.0 altındadır.
+## Build from source
+
+```bash
+git clone https://github.com/NuvioMedia/NuvioTV.git
+cd NuvioTV
+./gradlew :app:assembleFullDebug
+```
+
+Nuvio TV is built with Kotlin, Jetpack Compose, TV Material 3, and Media3. Development requires Android Studio, a JDK, and the Android SDK.
+
+## License
+
+[GNU General Public License v3.0](./LICENSE)

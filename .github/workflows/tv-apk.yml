@@ -8,25 +8,12 @@ on:
 permissions:
   contents: read
 
-env:
-  # NuvioTV kaynak kodunun sabitlenmiş sürümü
-  NUVIOTV_REF: 8435881d5826e60d181dbdc6aa416b1a704d5370
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Bu depoyu al
+      - name: Kaynağı al
         uses: actions/checkout@v4
-        with:
-          path: nuvios
-
-      - name: NuvioTV kaynağını al
-        uses: actions/checkout@v4
-        with:
-          repository: NuvioMedia/NuvioTV
-          ref: ${{ env.NUVIOTV_REF }}
-          path: tv
 
       - name: JDK 17
         uses: actions/setup-java@v4
@@ -37,12 +24,7 @@ jobs:
       - name: Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Özelleştirmeleri uygula
-        working-directory: tv
-        run: bash ../nuvios/tv/ozellestir.sh
-
       - name: Ayar dosyaları ve imza
-        working-directory: tv
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: |
@@ -54,14 +36,13 @@ jobs:
           } > local.properties
           cp local.properties local.dev.properties
           {
-            echo "NUVIO_RELEASE_STORE_FILE=$GITHUB_WORKSPACE/nuvios/signing/nuvios-debug.keystore"
+            echo "NUVIO_RELEASE_STORE_FILE=$GITHUB_WORKSPACE/signing/nuvios-debug.keystore"
             echo "NUVIO_RELEASE_KEY_ALIAS=androiddebugkey"
             echo "NUVIO_RELEASE_KEY_PASSWORD=android"
             echo "NUVIO_RELEASE_STORE_PASSWORD=android"
           } >> "$GITHUB_ENV"
 
       - name: APK derle
-        working-directory: tv
         run: |
           python3 native/usenet/scripts/fetch_prebuilts.py
           chmod +x gradlew
@@ -71,5 +52,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: DarknesTV-apk
-          path: tv/app/build/outputs/apk/full/debug/*.apk
+          path: app/build/outputs/apk/full/debug/*.apk
           if-no-files-found: error
