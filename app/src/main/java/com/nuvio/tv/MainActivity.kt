@@ -1457,8 +1457,19 @@ open class MainActivity : ComponentActivity() {
         }
     }
 
+    private val touchRemote by lazy { TouchRemote(this) }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // Bir iletişim kutusu açıldığında kumanda onun üstüne yeniden eklenir
+        window.decorView.postDelayed({
+            if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) touchRemote.show()
+        }, 200)
+    }
+
     override fun onResume() {
         super.onResume()
+        window.decorView.post { touchRemote.show() }
         ambientIdleController.dismiss()
         if (::jankStats.isInitialized) jankStats.isTrackingEnabled = true
         val firstResume = isFirstResumeAfterCreate
@@ -1509,6 +1520,7 @@ open class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        touchRemote.hide()
         if (::jankStats.isInitialized) jankStats.isTrackingEnabled = false
     }
 
