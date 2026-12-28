@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -44,6 +44,8 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: APK derle
+        env:
+          DARK_BUILD: ${{ github.run_number }}
         run: |
           python3 native/usenet/scripts/fetch_prebuilts.py
           chmod +x gradlew
@@ -55,3 +57,13 @@ jobs:
           name: DarknesTV-apk
           path: app/build/outputs/apk/full/debug/*.apk
           if-no-files-found: error
+
+      # "prerelease" işaretli: eski uygulamanın "latest" sürümünü değiştirmez
+      - name: Güncelleme sürümünü yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          surum="1.3.0-beta.${{ github.run_number }}"
+          gh release create "v$surum" app/build/outputs/apk/full/debug/*.apk \
+            --prerelease --target "$GITHUB_SHA" --title "Dark TV $surum" \
+            --notes "Dark TV güncellemesi"
