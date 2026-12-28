@@ -2,6 +2,86 @@
  "surum": 1,
  "satirlar": [
   {
+   "id": "top-netflix-dizi",
+   "ad": "Netflix Top 10 Dizi",
+   "tip": "top10",
+   "tur": "dizi",
+   "filtre": "platform",
+   "deger": "8"
+  },
+  {
+   "id": "top-netflix-film",
+   "ad": "Netflix Top 10 Film",
+   "tip": "top10",
+   "tur": "film",
+   "filtre": "platform",
+   "deger": "8"
+  },
+  {
+   "id": "top-prime-film",
+   "ad": "Prime Top 10 Film",
+   "tip": "top10",
+   "tur": "film",
+   "filtre": "platform",
+   "deger": "119"
+  },
+  {
+   "id": "top-prime-dizi",
+   "ad": "Prime Top 10 Dizi",
+   "tip": "top10",
+   "tur": "dizi",
+   "filtre": "platform",
+   "deger": "119"
+  },
+  {
+   "id": "top-disney-film",
+   "ad": "Disney+ Top 10 Film",
+   "tip": "top10",
+   "tur": "film",
+   "filtre": "platform",
+   "deger": "337"
+  },
+  {
+   "id": "top-disney-dizi",
+   "ad": "Disney+ Top 10 Dizi",
+   "tip": "top10",
+   "tur": "dizi",
+   "filtre": "platform",
+   "deger": "337"
+  },
+  {
+   "id": "top-hbomax-film",
+   "ad": "HBO Max Top 10 Film",
+   "tip": "top10",
+   "tur": "film",
+   "filtre": "platform",
+   "deger": "1899"
+  },
+  {
+   "id": "top-hbomax-dizi",
+   "ad": "HBO Max Top 10 Dizi",
+   "tip": "top10",
+   "tur": "dizi",
+   "filtre": "platform",
+   "deger": "1899"
+  },
+  {
+   "id": "top-anime-film",
+   "ad": "Anime Top 10 Film",
+   "tip": "top10",
+   "tur": "film",
+   "filtre": "anahtar",
+   "deger": "anime"
+  },
+  {
+   "id": "top-anime-dizi",
+   "ad": "Anime Top 10 Dizi",
+   "tip": "top10",
+   "tur": "dizi",
+   "filtre": "anahtar",
+   "deger": "anime"
+  },
+  {
    "id": "populer",
    "ad": "Popüler Platformlar",
    "tip": "klasor",
@@ -213,22 +293,6 @@
    "sirala": "populer"
   },
   {
-   "id": "top-netflix-dizi",
-   "ad": "Netflix Top 10 Dizi",
-   "tip": "top10",
-   "tur": "dizi",
-   "filtre": "platform",
-   "deger": "8"
-  },
-  {
-   "id": "top-netflix-film",
-   "ad": "Netflix Top 10 Film",
-   "tip": "top10",
-   "tur": "film",
-   "filtre": "platform",
-   "deger": "8"
-  },
-  {
    "id": "korku",
    "ad": "Korku",
    "tip": "raf",
@@ -238,14 +302,6 @@
    "sirala": "populer"
   },
   {
-   "id": "top-prime-film",
-   "ad": "Prime Top 10 Film",
-   "tip": "top10",
-   "tur": "film",
-   "filtre": "platform",
-   "deger": "119"
-  },
-  {
    "id": "bilimkurgu",
    "ad": "Bilim Kurgu",
    "tip": "raf",
@@ -253,62 +309,6 @@
    "filtre": "tur",
    "deger": "878",
    "sirala": "populer"
-  },
-  {
-   "id": "top-prime-dizi",
-   "ad": "Prime Top 10 Dizi",
-   "tip": "top10",
-   "tur": "dizi",
-   "filtre": "platform",
-   "deger": "119"
-  },
-  {
-   "id": "top-disney-film",
-   "ad": "Disney+ Top 10 Film",
-   "tip": "top10",
-   "tur": "film",
-   "filtre": "platform",
-   "deger": "337"
-  },
-  {
-   "id": "top-disney-dizi",
-   "ad": "Disney+ Top 10 Dizi",
-   "tip": "top10",
-   "tur": "dizi",
-   "filtre": "platform",
-   "deger": "337"
-  },
-  {
-   "id": "top-hbomax-film",
-   "ad": "HBO Max Top 10 Film",
-   "tip": "top10",
-   "tur": "film",
-   "filtre": "platform",
-   "deger": "1899"
-  },
-  {
-   "id": "top-hbomax-dizi",
-   "ad": "HBO Max Top 10 Dizi",
-   "tip": "top10",
-   "tur": "dizi",
-   "filtre": "platform",
-   "deger": "1899"
-  },
-  {
-   "id": "top-anime-film",
-   "ad": "Anime Top 10 Film",
-   "tip": "top10",
-   "tur": "film",
-   "filtre": "anahtar",
-   "deger": "anime"
-  },
-  {
-   "id": "top-anime-dizi",
-   "ad": "Anime Top 10 Dizi",
-   "tip": "top10",
-   "tur": "dizi",
-   "filtre": "anahtar",
-   "deger": "anime"
   },
   {
    "id": "turler",
