@@ -113,6 +113,11 @@ dialog#cekmece[open]{animation:cek .32s cubic-bezier(.2,.9,.3,1)}
 #kliste>.kart.suruklenen{border-color:var(--vurgu);transform:scale(1.03);box-shadow:0 14px 34px #000a,0 0 24px #c9a05255;animation:none}
 #kliste>.kart{animation-fill-mode:backwards}
 .ipucu{margin:0 4px 10px;font-size:13px}
+.bas input.sec{width:22px;height:22px;flex:none;margin:0 6px 0 0;padding:0;accent-color:var(--vurgu);cursor:pointer}
+#toplu{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;width:calc(100% - 24px);max-width:680px;background:#1b2030;border:1px solid #c9a05277;border-radius:20px;padding:12px;box-shadow:0 14px 40px #000c}
+#toplu .ust{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#toplu .dugmeler{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#toplu .dugmeler button{padding:10px 2px;font-size:13px}
+body.secim main{padding-bottom:130px}body.secim #bildirim{bottom:150px}
 </style>
 </head>
 <body>
@@ -183,6 +188,10 @@ dialog#cekmece[open]{animation:cek .32s cubic-bezier(.2,.9,.3,1)}
 </section>
 </main>
 
+<div id="toplu" hidden>
+  <div class="ust"><b id="toplu-sayi"></b><button type="button" id="toplu-birak">Seçimi temizle</button></div>
+  <div class="dugmeler"><button type="button" data-tasi="ust">⤒ En üste</button><button type="button" data-tasi="yukari">↑ Yukarı</button><button type="button" data-tasi="asagi">↓ Aşağı</button><button type="button" data-tasi="alt">⤓ En alta</button></div>
+</div>
 <div id="bildirim" role="status" hidden></div>
 <dialog id="onay">
   <form method="dialog">
@@ -292,13 +301,16 @@ function birlesik(kayit){
   const harita=new Map((kayit||[]).map((k,i)=>[anahtar(k),{...k,i}]));
   return bulunan.map((k,n)=>{const a=harita.get(anahtar(k)); return {...k,ad:a&&a.ad,gizli:!!(a&&a.gizli),i:a?a.i:1e6+n}}).sort((a,b)=>a.i-b.i);
 }
+function kayitYap(l,eski){
+  const yeni=l.map(k=>({addon:k.addon,tur:k.tur,id:k.id,...(k.ad?{ad:k.ad}:{}),...(k.gizli?{gizli:true}:{})}));
+  // Şu an okunamayan eklentilerin ayarları korunur
+  const gorulen=new Set(yeni.map(anahtar));
+  return [...yeni,...(eski||[]).filter(k=>!gorulen.has(anahtar(k)))];
+}
 function katalogDegistir(islem,mesaj){
   return calistir(()=>katDegistir((s,veri)=>{
     const l=birlesik(veri.kataloglar); islem(l);
-    const yeni=l.map(k=>({addon:k.addon,tur:k.tur,id:k.id,...(k.ad?{ad:k.ad}:{}),...(k.gizli?{gizli:true}:{})}));
-    // Şu an okunamayan eklentilerin ayarları korunur
-    const gorulen=new Set(yeni.map(anahtar));
-    veri.kataloglar=[...yeni,...(veri.kataloglar||[]).filter(k=>!gorulen.has(anahtar(k)))];
+    veri.kataloglar=kayitYap(l,veri.kataloglar);
   },mesaj));
 }
 function ekCiz(){
@@ -308,7 +320,7 @@ function ekCiz(){
     const kutu=el("div","kart"), d=el("div","bas"), ad=el("b","",k.ad||k.asil);
     ad.append(el("small","soluk"," · "+k.eklenti+" · "+(k.tur==="movie"?"Film":k.tur==="series"?"Dizi":k.tur)+(k.gizli?" · gizli":"")));
     if(k.gizli) kutu.style.opacity=.5;
-    d.append(ad);
+    d.append(secKutusu("ek",anahtar(k)),ad);
     const dugme=(yazi,is)=>{const b=el("button","",yazi); b.type="button"; b.onclick=is; d.append(b)};
     const bu=x=>anahtar(x)===anahtar(k);
     const tasiK=yon=>katalogDegistir(x=>{const i=x.findIndex(bu), j=i+yon; if(i>=0&&j>=0&&j<x.length) [x[i],x[j]]=[x[j],x[i]]},"Taşındı");
@@ -331,7 +343,7 @@ function katCiz(){
   $("s-kategoriler").textContent=kat.satirlar.length;
   $("ayarlar-acik").checked=!kat.ayarlarGizli;
   $("kliste").replaceChildren(...kat.satirlar.map(s=>{
-    const k=el("div","kart"); k.dataset.id=s.id; k.append(baslik(s));
+    const k=el("div","kart"); k.dataset.id=s.id; const b=baslik(s); b.prepend(secKutusu("kat",s.id)); k.append(b);
     if(s.tip!=="klasor"){k.append(el("small","soluk",s.tip==="top10"?"Top 10 satırı":"Film/dizi rafı")); return k}
     const det=el("details"), ic=el("div","ic"); det.open=acik.has(s.id);
     det.ontoggle=()=>det.open?acik.add(s.id):acik.delete(s.id);
@@ -347,7 +359,7 @@ let basma=null, suruklenen=null, ilkSira="", baslangic=null;
 const siraOku=()=>[...$("kliste").children].map(k=>k.dataset.id);
 function basla(e,x,y){
   const kart=e.target.closest("#kliste>.kart");
-  if(!kart||mesgul||e.target.closest("button,summary,.ic")) return;
+  if(!kart||mesgul||e.target.closest("button,input,summary,.ic")) return;
   birak(false); baslangic={x,y}; kart.classList.add("basili");
   basma={kart,zaman:setTimeout(()=>{
     kart.classList.remove("basili"); basma=null; suruklenen=kart; ilkSira=siraOku().join();
@@ -382,6 +394,36 @@ addEventListener("mousedown",e=>{if(e.button===0) basla(e,e.clientX,e.clientY)})
 addEventListener("mousemove",e=>hareket(e,e.clientX,e.clientY));
 addEventListener("mouseup",()=>birak());
 addEventListener("contextmenu",e=>{if(e.target.closest("#kliste>.kart")) e.preventDefault()});
+// İşaretlenen kategorileri ve katalogları birlikte taşıma
+const secili={kat:new Set(),ek:new Set()};
+function secKutusu(grup,anh){
+  const k=el("input","sec"); k.type="checkbox"; k.checked=secili[grup].has(anh); k.setAttribute("aria-label","Seç");
+  k.onchange=()=>{k.checked?secili[grup].add(anh):secili[grup].delete(anh); topluCiz()};
+  return k;
+}
+function topluCiz(){
+  const n=secili.kat.size+secili.ek.size, gorunur=n>0&&sekme==="kategoriler"&&!$("panel").hidden;
+  $("toplu").hidden=!gorunur; document.body.classList.toggle("secim",gorunur);
+  $("toplu-sayi").textContent=n+" seçili";
+}
+function topluTasi(l,seciliMi,yon){
+  if(yon==="ust"||yon==="alt"){
+    const s=l.filter(seciliMi), d=l.filter(x=>!seciliMi(x));
+    l.splice(0,l.length,...(yon==="ust"?[...s,...d]:[...d,...s]));
+  }else if(yon==="yukari"){
+    for(let i=1;i<l.length;i++) if(seciliMi(l[i])&&!seciliMi(l[i-1])) [l[i-1],l[i]]=[l[i],l[i-1]];
+  }else{
+    for(let i=l.length-2;i>=0;i--) if(seciliMi(l[i])&&!seciliMi(l[i+1])) [l[i+1],l[i]]=[l[i],l[i+1]];
+  }
+}
+document.querySelectorAll("[data-tasi]").forEach(b=>b.onclick=()=>calistir(()=>katDegistir((s,veri)=>{
+  const yon=b.dataset.tasi;
+  if(secili.kat.size) topluTasi(s,x=>secili.kat.has(x.id),yon);
+  if(secili.ek.size&&bulunan){
+    const l=birlesik(veri.kataloglar); topluTasi(l,x=>secili.ek.has(anahtar(x)),yon); veri.kataloglar=kayitYap(l,veri.kataloglar);
+  }
+},"Taşındı")));
+$("toplu-birak").onclick=()=>{secili.kat.clear(); secili.ek.clear(); katCiz(); ekCiz(); topluCiz()};
 function hedefSec(s){
   hedef=s?s.id:null; $("kbaslik").textContent=s?'"'+s.ad+'" içine öğe ekle':"Yeni kategori (satır)";
   $("ktip").hidden=!!s; $("ktip").value=s?"klasor":"raf"; form(); $("khata").textContent="";
@@ -414,6 +456,7 @@ function ciz(){
   for(const t of ["addons","plugins"]) $("s-"+t).textContent=liste[t].length;
   document.querySelectorAll("[data-sekme]").forEach(b=>b.setAttribute("aria-selected",b.dataset.sekme===sekme));
   $("adresler").hidden=$("ekle").hidden=sekme==="kategoriler"; $("kategoriler").hidden=sekme!=="kategoriler";
+  topluCiz();
   if(sekme==="kategoriler"){katCiz(); if(!bulunan) kataloglariBul(); return}
   [$("baslik").textContent,$("adres").placeholder]=BASLIK[sekme];
   const q=$("ara").value.toLowerCase();
