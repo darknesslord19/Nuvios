@@ -508,11 +508,15 @@
   {
    "id": "kmy6hw7s7",
    "ad": "DarkTV Filmler",
-   "filtre": "ara",
-   "deger": "Tümü",
-   "tip": "raf",
-   "tur": "film",
-   "sirala": "populer"
+   "tip": "klasor",
+   "klasorler": [
+    {
+     "id": "kmy6n5wii",
+     "ad": "KARMA",
+     "filtre": "ara",
+     "deger": "Korku,Fantastik,Bilimkurgu,Ormanlı,Cadılı,Vampirli"
+    }
+   ]
   }
  ],
  "ayarlarGizli": true
