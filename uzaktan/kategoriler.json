@@ -2,6 +2,24 @@
  "surum": 1,
  "satirlar": [
   {
+   "id": "yerli-film",
+   "ad": "Yerli Filmler",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "dil",
+   "deger": "tr",
+   "sirala": "populer"
+  },
+  {
+   "id": "yerli-dizi",
+   "ad": "Yerli Diziler",
+   "tip": "raf",
+   "tur": "dizi",
+   "filtre": "dil",
+   "deger": "tr",
+   "sirala": "populer"
+  },
+  {
    "id": "top-netflix-dizi",
    "ad": "Netflix Top 10 Dizi",
    "tip": "top10",
@@ -246,24 +264,6 @@
    "filtre": "dil",
    "deger": "en|tr",
    "sirala": "yeni"
-  },
-  {
-   "id": "yerli-film",
-   "ad": "Yerli Filmler",
-   "tip": "raf",
-   "tur": "film",
-   "filtre": "dil",
-   "deger": "tr",
-   "sirala": "populer"
-  },
-  {
-   "id": "yerli-dizi",
-   "ad": "Yerli Diziler",
-   "tip": "raf",
-   "tur": "dizi",
-   "filtre": "dil",
-   "deger": "tr",
-   "sirala": "populer"
   },
   {
    "id": "aksiyon",
