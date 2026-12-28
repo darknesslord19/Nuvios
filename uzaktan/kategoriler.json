@@ -221,6 +221,14 @@
    "deger": "8"
   },
   {
+   "id": "top-netflix-film",
+   "ad": "Netflix Top 10 Film",
+   "tip": "top10",
+   "tur": "film",
+   "filtre": "platform",
+   "deger": "8"
+  },
+  {
    "id": "korku",
    "ad": "Korku",
    "tip": "raf",
@@ -228,14 +236,6 @@
    "filtre": "tur",
    "deger": "27",
    "sirala": "populer"
-  },
-  {
-   "id": "top-netflix-film",
-   "ad": "Netflix Top 10 Film",
-   "tip": "top10",
-   "tur": "film",
-   "filtre": "platform",
-   "deger": "8"
   },
   {
    "id": "bilimkurgu",
