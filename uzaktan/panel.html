@@ -344,7 +344,12 @@ function katCiz(){
   $("ayarlar-acik").checked=!kat.ayarlarGizli;
   $("kliste").replaceChildren(...kat.satirlar.map(s=>{
     const k=el("div","kart"); k.dataset.id=s.id; const b=baslik(s); b.prepend(secKutusu("kat",s.id)); k.append(b);
-    if(s.tip!=="klasor"){k.append(el("small","soluk",s.tip==="top10"?"Top 10 satırı":"Film/dizi rafı")); return k}
+    if(s.tip!=="klasor"){
+      k.append(el("small","soluk",s.tip==="top10"?"Top 10 satırı":"Film/dizi rafı"));
+      // Rafa da öğe eklenebilir: ilk eklemede kutucuk satırına dönüşür
+      if(s.tip==="raf"){const b2=el("button","","+ İçine öğe ekle"); b2.type="button"; b2.style.cssText="display:block;margin-top:10px"; b2.onclick=()=>hedefSec(s); k.append(b2)}
+      return k;
+    }
     const det=el("details"), ic=el("div","ic"); det.open=acik.has(s.id);
     det.ontoggle=()=>det.open?acik.add(s.id):acik.delete(s.id);
     det.append(el("summary","soluk",s.klasorler.length+" öğe")); s.klasorler.forEach(o=>ic.append(baslik(o,s.id)));
@@ -424,6 +429,12 @@ document.querySelectorAll("[data-tasi]").forEach(b=>b.onclick=()=>calistir(()=>k
   }
 },"Taşındı")));
 $("toplu-birak").onclick=()=>{secili.kat.clear(); secili.ek.clear(); katCiz(); ekCiz(); topluCiz()};
+// Film/dizi rafını kutucuk satırına çevirir; rafın eski içeriği ilk kutucuk olur
+function kutucugaCevir(r){
+  const ilk={id:r.id+"-ilk",ad:r.ad,filtre:r.filtre,deger:r.deger};
+  r.tip="klasor"; r.klasorler=r.filtre&&r.deger&&r.deger!=="Tümü"?[ilk]:[];
+  delete r.filtre; delete r.deger; delete r.tur; delete r.sirala;
+}
 function hedefSec(s){
   hedef=s?s.id:null; $("kbaslik").textContent=s?'"'+s.ad+'" içine öğe ekle':"Yeni kategori (satır)";
   $("ktip").hidden=!!s; $("ktip").value=s?"klasor":"raf"; form(); $("khata").textContent="";
@@ -515,7 +526,7 @@ $("kekle").onsubmit=e=>{
   if(!h){oge.tip=$("ktip").value; if(top){oge.tur=$("ktur").value; oge.sirala=$("ksirala").value} else oge.klasorler=[]}
   $("cekmece").close();
   calistir(async()=>{
-    await katDegistir(s=>{if(h){const r=s.find(x=>x.id===h); if(r){r.klasorler.push(oge); acik.add(h)}}else s.push(oge)},"Eklendi");
+    await katDegistir(s=>{if(h){const r=s.find(x=>x.id===h); if(r){if(r.tip!=="klasor") kutucugaCevir(r); r.klasorler.push(oge); acik.add(h)}}else s.push(oge)},"Eklendi");
     $("kad").value=""; $("kdeger").value="";
   });
 };
