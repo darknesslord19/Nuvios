@@ -231,18 +231,18 @@
    "sirala": "populer"
   },
   {
-   "id": "top-netflix-film",
-   "ad": "Netflix Top 10 Film",
-   "tip": "top10",
-   "tur": "film",
-   "filtre": "platform",
-   "deger": "8"
-  },
-  {
    "id": "top-netflix-dizi",
    "ad": "Netflix Top 10 Dizi",
    "tip": "top10",
    "tur": "dizi",
+   "filtre": "platform",
+   "deger": "8"
+  },
+  {
+   "id": "top-netflix-film",
+   "ad": "Netflix Top 10 Film",
+   "tip": "top10",
+   "tur": "film",
    "filtre": "platform",
    "deger": "8"
   },
