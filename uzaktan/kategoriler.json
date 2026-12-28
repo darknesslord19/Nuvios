@@ -238,6 +238,14 @@
    "sirala": "populer"
   },
   {
+   "id": "top-prime-film",
+   "ad": "Prime Top 10 Film",
+   "tip": "top10",
+   "tur": "film",
+   "filtre": "platform",
+   "deger": "119"
+  },
+  {
    "id": "bilimkurgu",
    "ad": "Bilim Kurgu",
    "tip": "raf",
@@ -245,14 +253,6 @@
    "filtre": "tur",
    "deger": "878",
    "sirala": "populer"
-  },
-  {
-   "id": "top-prime-film",
-   "ad": "Prime Top 10 Film",
-   "tip": "top10",
-   "tur": "film",
-   "filtre": "platform",
-   "deger": "119"
   },
   {
    "id": "top-prime-dizi",
