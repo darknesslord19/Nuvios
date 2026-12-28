@@ -213,6 +213,14 @@
    "sirala": "populer"
   },
   {
+   "id": "top-netflix-dizi",
+   "ad": "Netflix Top 10 Dizi",
+   "tip": "top10",
+   "tur": "dizi",
+   "filtre": "platform",
+   "deger": "8"
+  },
+  {
    "id": "korku",
    "ad": "Korku",
    "tip": "raf",
@@ -220,14 +228,6 @@
    "filtre": "tur",
    "deger": "27",
    "sirala": "populer"
-  },
-  {
-   "id": "top-netflix-dizi",
-   "ad": "Netflix Top 10 Dizi",
-   "tip": "top10",
-   "tur": "dizi",
-   "filtre": "platform",
-   "deger": "8"
   },
   {
    "id": "bilimkurgu",
