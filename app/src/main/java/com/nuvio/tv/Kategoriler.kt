@@ -84,7 +84,7 @@ class Kategoriler @Inject constructor(
                     id = "$ON_EK${satir.getString("id")}",
                     title = satir.getString("ad"),
                     pinToTop = true,
-                    viewMode = FolderViewMode.ROWS,
+                    viewMode = FolderViewMode.TABBED_GRID,
                     showAllTab = false,
                     folders = klasorler + listOfNotNull(tumuKlasoru(satir, platformlar))
                 )
