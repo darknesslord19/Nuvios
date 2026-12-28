@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Dark TV</string>
     <string name="tv_channel_continue_watching">Pokračovať v sledovaní</string>
     <string name="type_movie">Film</string>
     <string name="type_movies">Filmy</string>
@@ -1953,7 +1953,7 @@
     <string name="cd_expand">Rozbaliť %1$s</string>
     <string name="cd_collapse">Zbaliť %1$s</string>
     <string name="cd_qr_login">QR prihlasovací kód</string>
-    <string name="cd_nuvio">Nuvio</string>
+    <string name="cd_nuvio">Dark TV</string>
 
     
     <string name="debug_signin_success">Úspešne prihlásený</string>

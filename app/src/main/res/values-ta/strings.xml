@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">நுவியோ</string>
+    <string name="app_name">Dark TV</string>
     <string name="tv_channel_continue_watching">தொடர்ந்து பார்க்கவும்</string>
     <string name="type_movie">திரைப்படம்</string>
     <string name="type_movies">திரைப்படங்கள்</string>
@@ -1752,7 +1752,7 @@
     <string name="cd_expand">விரிவு செய் %1$s</string>
     <string name="cd_collapse">சுருக்கு %1$s</string>
     <string name="cd_qr_login">க்யூஆர் உள்நுழைவு குறியீடு</string>
-    <string name="cd_nuvio">நுவியோ</string>
+    <string name="cd_nuvio">Dark TV</string>
 
     <!-- Debug -->
     <string name="debug_signin_success">வெற்றிகரமாக உள்நுழைந்தது</string>

@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Dark TV</string>
     <string name="tv_channel_continue_watching">দেখা চালিয়ে যান</string>
     <string name="type_movie">মুভি</string>
     <string name="type_movies">সিনেমা</string>
@@ -2362,7 +2362,7 @@
     <string name="cd_expand">%1$s সম্প্রসারিত করুন</string>
     <string name="cd_collapse">%1$s কোল্যাপ্স করুন</string>
     <string name="cd_qr_login">QR লগইন কোড</string>
-    <string name="cd_nuvio">Nuvio</string>
+    <string name="cd_nuvio">Dark TV</string>
     <string name="debug_signin_success">সফলভাবে সাইন ইন হয়েছে</string>
     <string name="debug_generate_description">ডিবাগ-জেনারেটেড %1$s আইটেম #%2$d</string>
     <string name="debug_generate_result_failed">ব্যর্থ: %1$s</string>
