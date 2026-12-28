@@ -230,6 +230,14 @@
    "sirala": "populer"
   },
   {
+   "id": "top-netflix-film",
+   "ad": "Netflix Top 10 Film",
+   "tip": "top10",
+   "tur": "film",
+   "filtre": "platform",
+   "deger": "8"
+  },
+  {
    "id": "bilimkurgu",
    "ad": "Bilim Kurgu",
    "tip": "raf",
@@ -237,14 +245,6 @@
    "filtre": "tur",
    "deger": "878",
    "sirala": "populer"
-  },
-  {
-   "id": "top-netflix-film",
-   "ad": "Netflix Top 10 Film",
-   "tip": "top10",
-   "tur": "film",
-   "filtre": "platform",
-   "deger": "8"
   },
   {
    "id": "top-prime-film",
