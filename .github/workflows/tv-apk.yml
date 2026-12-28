@@ -64,6 +64,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           surum="1.3.0-beta.${{ github.run_number }}"
-          gh release create "v$surum" app/build/outputs/apk/full/debug/*.apk \
+          cp app/build/outputs/apk/full/debug/*universal*.apk DarkTV.apk
+          zip -q DarkTV.zip DarkTV.apk
+          gh release create "v$surum" DarkTV.apk DarkTV.zip \
             --prerelease --target "$GITHUB_SHA" --title "Dark TV $surum" \
             --notes "Dark TV güncellemesi"
