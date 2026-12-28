@@ -165,12 +165,12 @@ class Kategoriler @Inject constructor(
         val ozel = k.optJSONArray("raflar")?.nesneler().orEmpty()
         val film = TmdbCollectionMediaType.MOVIE
         val dizi = TmdbCollectionMediaType.TV
-        val kaynaklar = if (ozel.isNotEmpty()) {
-            ozel.mapNotNull {
-                kaynak(it.getString("ad"), tur(it.optString("tur")), it.getString("filtre"), it.getString("deger"),
-                    "popularity.desc", null, platformlar)
-            }
-        } else if (filtre == "platform") {
+        // Klasöre özel raflar (Marvel, Star Wars...) standart sekmelerin ardına eklenir
+        val ozelKaynaklar = ozel.mapNotNull {
+            kaynak(it.getString("ad"), tur(it.optString("tur")), it.getString("filtre"), it.getString("deger"),
+                "popularity.desc", null, platformlar)
+        }
+        val kaynaklar = if (filtre == "platform") {
             listOfNotNull(
                 kaynak("Yeni Filmler", film, filtre, deger, "primary_release_date.desc", null, platformlar),
                 kaynak("Yeni Diziler", dizi, filtre, deger, "first_air_date.desc", null, platformlar),
@@ -187,7 +187,7 @@ class Kategoriler @Inject constructor(
                 diziDegeri?.let { kaynak("Popüler Diziler", dizi, filtre, it, "popularity.desc", null, platformlar) }
             )
         }
-        if (kaynaklar.isEmpty()) return null
+        if (kaynaklar.isEmpty() && ozelKaynaklar.isEmpty()) return null
         val kapak = when {
             gorsel.startsWith("http") -> gorsel
             gorsel.isNotBlank() -> "file:///android_asset/platformlar/$gorsel-cover.webp"
@@ -202,7 +202,7 @@ class Kategoriler @Inject constructor(
                 ?.let { "file:///android_asset/platformlar/$it-focus.webp" },
             tileShape = PosterShape.LANDSCAPE,
             hideTitle = kapak != null,
-            sources = kaynaklar
+            sources = kaynaklar + ozelKaynaklar
         )
     }
 
