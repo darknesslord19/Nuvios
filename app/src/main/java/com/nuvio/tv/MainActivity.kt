@@ -453,7 +453,7 @@ open class MainActivity : ComponentActivity() {
         val launchEpisodeTitle = intent?.getStringExtra("episodeTitle")
         captureDeepLinkIntent(intent)
 
-        setContent {
+        setContent { TelefonDokunmaKutusu {
             var hasSelectedProfileThisSession by rememberSaveable { mutableStateOf(false) }
             var startupSession by remember { mutableIntStateOf(0) }
             // Triggered immediately on profile click (before system confirms selection).
@@ -1437,7 +1437,7 @@ open class MainActivity : ComponentActivity() {
                 }
                 }
             }
-        }
+        } }
 
         jankStats = JankStats.createAndTrack(window) { frameData ->
             if (frameData.isJank) {
@@ -2703,10 +2703,10 @@ internal fun StartupSplashOverlay(
     intro: LaunchAnimationState? = null,
     onSplashHidden: () -> Unit
 ) {
-    // Açılış ekranı en az iki saniye görünsün
+    // "Darknes Lord" 5. saniyede dönerek gelir; açılış en az sekiz saniye görünür
     var bekle by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(2_000L)
+        kotlinx.coroutines.delay(8_000L)
         bekle = false
     }
     val showSplash = showSplash || bekle || eklentiKuruluyor.value

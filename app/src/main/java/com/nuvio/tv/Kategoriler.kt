@@ -3,6 +3,16 @@ package com.nuvio.tv
 import com.nuvio.tv.domain.model.TmdbCollectionSort
 import java.util.Locale
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import android.util.Log
 import com.nuvio.tv.core.network.NetworkResult
 import com.nuvio.tv.core.tmdb.TmdbCollectionSourceResolver
@@ -37,7 +47,7 @@ import org.json.JSONObject
 /** Ana sayfa satırlarını panelden yönetilen uzaktan/kategoriler.json dosyasından kurar. */
 @Singleton
 class Kategoriler @Inject constructor(
-    @ApplicationContext context: Context,
+    @ApplicationContext private val context: Context,
     private val collections: CollectionsDataStore,
     private val resolver: TmdbCollectionSourceResolver
 ) {
@@ -90,6 +100,7 @@ class Kategoriler @Inject constructor(
                 )
             }
             val mevcut = collections.getCurrentCollections()
+            val kapakli = kapaklariHazirla(satirlar, klasorSatirlari)
             // Raf satırlarının tam ekran listeleri; ana sayfada görünmez
             val listeKlasorleri = satirlar.filter { it.optString("tip") != "klasor" }.mapNotNull { satir ->
                 val kaynak = runCatching { rafKaynagi(satir, platformlar) }.getOrNull() ?: return@mapNotNull null
@@ -98,7 +109,7 @@ class Kategoriler @Inject constructor(
             val listeler = if (listeKlasorleri.isEmpty()) emptyList() else listOf(
                 Collection(id = LISTE_ID, title = "Listeler", showAllTab = false, folders = listeKlasorleri)
             )
-            val sonuc = klasorSatirlari + listeler + mevcut.filterNot { it.id.startsWith(ON_EK) }
+            val sonuc = kapakli + listeler + mevcut.filterNot { it.id.startsWith(ON_EK) }
             if (sonuc != mevcut) collections.setCollections(sonuc)
 
             val sira = satirlar.map { satir ->
@@ -113,6 +124,71 @@ class Kategoriler @Inject constructor(
             }
         }.onFailure { Log.w("Kategoriler", "Kategoriler yüklenemedi", it) }
         Unit
+    }
+
+    /** Hazır görseli olmayan kutulara film görselli, renkli kapak üretir. */
+    private suspend fun kapaklariHazirla(
+        satirlar: List<JSONObject>,
+        koleksiyonlar: List<Collection>
+    ): List<Collection> = coroutineScope {
+        val ayarlar = satirlar.filter { it.optString("tip") == "klasor" }.flatMap { satir ->
+            satir.getJSONArray("klasorler").nesneler()
+                .filter { it.optString("gorsel").isBlank() && it.optString("filtre") != "platform" }
+                .map { "$ON_EK${satir.getString("id")}-${it.getString("id")}" to it }
+        }.toMap()
+        val dizin = File(context.filesDir, "kapaklar").apply { mkdirs() }
+        val sinir = Semaphore(4)
+        val kullanilan = ConcurrentHashMap.newKeySet<String>()
+        koleksiyonlar.map { koleksiyon ->
+            val klasorler = koleksiyon.folders.map { klasor ->
+                async {
+                    val k = ayarlar[klasor.id] ?: return@async klasor
+                    sinir.withPermit {
+                        runCatching { kapakli(klasor, k, dizin, kullanilan) }.getOrDefault(klasor)
+                    }
+                }
+            }
+            koleksiyon to klasorler
+        }.map { (koleksiyon, klasorler) -> koleksiyon.copy(folders = klasorler.awaitAll()) }
+    }
+
+    private suspend fun kapakli(
+        klasor: CollectionFolder,
+        k: JSONObject,
+        dizin: File,
+        kullanilan: MutableSet<String>
+    ): CollectionFolder {
+        val ad = k.getString("ad")
+        val ton = k.optString("ton")
+        val ikon = k.optString("ikon")
+        val anahtar = listOf(ad, ton, ikon, k.optString("deger"), k.optString("filtre")).joinToString("|")
+        val dosya = File(dizin, "${klasor.id}-${anahtar.hashCode()}.jpg")
+        if (!dosya.exists()) {
+            val kaynak = klasor.sources.firstOrNull() as? TmdbCollectionSource
+            val sonuc = kaynak?.let { s -> resolver.resolve(s).first { it !is NetworkResult.Loading } }
+            val adresler = (sonuc as? NetworkResult.Success)?.data?.items?.mapNotNull { it.background }.orEmpty()
+            // Aynı film iki kutuda görünmesin
+            val adres = adresler.firstOrNull { kullanilan.add(it) } ?: adresler.firstOrNull()
+            val gorsel = adres?.let { a ->
+                runCatching {
+                    val baglanti = URL(a.replace("/w1280/", "/w780/")).openConnection()
+                    baglanti.connectTimeout = 10_000
+                    baglanti.readTimeout = 15_000
+                    baglanti.getInputStream().use { BitmapFactory.decodeStream(it) }
+                }.getOrNull()
+            }
+            val kapak = KapakCizer.ciz(ad, ton, ikon, gorsel)
+            val gecici = File(dizin, dosya.name + ".tmp")
+            gecici.outputStream().use { kapak.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+            // Görsel indirilemediyse bir sonraki açılışta yeniden denenir
+            if (gorsel == null) {
+                val yedek = File(dizin, "${klasor.id}-gorselsiz.jpg")
+                gecici.renameTo(yedek)
+                return klasor.copy(coverImageUrl = Uri.fromFile(yedek).toString(), hideTitle = true)
+            }
+            gecici.renameTo(dosya)
+        }
+        return klasor.copy(coverImageUrl = Uri.fromFile(dosya).toString(), hideTitle = true)
     }
 
     private fun rafKaynagi(satir: JSONObject, platformlar: List<Platform>): TmdbCollectionSource? {
@@ -287,12 +363,15 @@ class Kategoriler @Inject constructor(
         platformlar: List<Platform>
     ): TmdbCollectionSource? {
         val aranan = yazi.trim().lowercase(Locale("tr", "TR"))
+            .substringBefore(',').trim()
             .replace(Regex("\\s+(filmleri|filmler|film|dizileri|diziler|dizi|serisi)$"), "")
         val film = tur == TmdbCollectionMediaType.MOVIE
         TURLER[aranan]?.let { (filmTuru, diziTuru) ->
             val kimlik = if (film) filmTuru else diziTuru ?: return null
             return kaynak(ad, tur, "tur", kimlik, sirala, null, platformlar)
         }
+        // TMDB konu etiketleri İngilizcedir; sık yazılan Türkçe adlar çevrilir
+        INGILIZCE[aranan]?.let { return kaynak(ad, tur, "anahtar", it, sirala, null, platformlar) }
         // Yalnızca sinema filmleri; TMDB'nin yetişkin (porno) kayıtları listeye girmez
         if (aranan in setOf("seksi", "erotik", "+18", "18+")) {
             val kimlikler = listOfNotNull(anahtarKimligi("erotic thriller"), anahtarKimligi("erotic movie"))
@@ -373,12 +452,54 @@ class Kategoriler @Inject constructor(
         const val TUMU = "darknes-tumu:"
 
         // Ad: film tür kimliği, dizi tür kimliği
+        private val INGILIZCE = mapOf(
+            "cadı" to "witch",
+            "cadılı" to "witch",
+            "cadılar" to "witch",
+            "vampir" to "vampire",
+            "vampirli" to "vampire",
+            "vampirler" to "vampire",
+            "orman" to "forest",
+            "ormanlı" to "forest",
+            "dinozor" to "dinosaur",
+            "dinozorlu" to "dinosaur",
+            "dinazor" to "dinosaur",
+            "dinazorlu" to "dinosaur",
+            "zombi" to "zombie",
+            "zombili" to "zombie",
+            "uzaylı" to "alien",
+            "uzaylılar" to "alien",
+            "uzay" to "space",
+            "büyü" to "magic",
+            "büyücü" to "wizard",
+            "ejderha" to "dragon",
+            "ejderhalı" to "dragon",
+            "köpek balığı" to "shark",
+            "köpek" to "dog",
+            "kedi" to "cat",
+            "korsan" to "pirate",
+            "robot" to "robot",
+            "hayalet" to "ghost",
+            "hayaletli" to "ghost",
+            "şeytan" to "demon",
+            "ada" to "island",
+            "deniz" to "sea",
+            "okul" to "high school",
+            "yarış" to "car race",
+            "süper kahraman" to "superhero",
+            "canavar" to "monster",
+            "zaman yolculuğu" to "time travel",
+            "soygun" to "heist",
+            "mafya" to "mafia",
+            "casus" to "spy",
+        )
+
         private val TURLER = mapOf(
             "aksiyon" to ("28" to "10759"), "macera" to ("12" to "10759"), "animasyon" to ("16" to "16"),
             "komedi" to ("35" to "35"), "suç" to ("80" to "80"), "belgesel" to ("99" to "99"),
             "dram" to ("18" to "18"), "aile" to ("10751" to "10751"), "fantastik" to ("14" to "10765"),
             "tarih" to ("36" to null), "korku" to ("27" to null), "gizem" to ("9648" to "9648"),
-            "romantik" to ("10749" to null), "bilim kurgu" to ("878" to "10765"), "gerilim" to ("53" to null),
+            "romantik" to ("10749" to null), "bilim kurgu" to ("878" to "10765"), "bilimkurgu" to ("878" to "10765"), "gerilim" to ("53" to null),
             "savaş" to ("10752" to "10768"), "western" to ("37" to "37"), "vahşi batı" to ("37" to "37")
         )
         private const val LISTE =

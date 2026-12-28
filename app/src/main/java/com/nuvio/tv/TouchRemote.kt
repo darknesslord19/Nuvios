@@ -23,7 +23,7 @@ class TouchRemote(private val activity: Activity) {
     private val keys = Executors.newSingleThreadExecutor()
     private val instrumentation = Instrumentation()
     private var view: View? = null
-    private var expanded = true
+    private var expanded = false
 
     private val enabled: Boolean
         get() {
